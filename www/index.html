@@ -1,0 +1,2868 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0D0E12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>WORLD CLASH: 3D CARD BATTLE</title>
+<style>
+:root {
+  --bg: #0D0E12;
+  --bg-elev: #151720;
+  --bg-card: #1A1D28;
+  --bg-card-hi: #222636;
+  --gold: #F5B82E;
+  --gold-hi: #FFE082;
+  --gold-lo: #A16207;
+  --emerald: #10B981;
+  --emerald-lo: #047857;
+  --crimson: #EF4444;
+  --crimson-lo: #991B1B;
+  --amber: #F97316;
+  --amber-lo: #9A3412;
+  --text: #F8FAFC;
+  --text-muted: #9CA3AF;
+  --border: rgba(255,255,255,0.09);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-t: env(safe-area-inset-top, 0px);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  overflow: hidden;
+  touch-action: manipulation;
+}
+
+/* Velvet obsidian casino table background */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 85% 55% at 50% 0%, rgba(245, 184, 46, 0.11) 0%, transparent 62%),
+    radial-gradient(ellipse 70% 50% at 50% 100%, rgba(16, 185, 129, 0.08) 0%, transparent 65%),
+    repeating-linear-gradient(135deg, rgba(255,255,255,0.012) 0px, rgba(255,255,255,0.012) 2px, transparent 2px, transparent 10px);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Fever Mode Golden Fire Edge Glow */
+#feverGlow {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 45;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+  box-shadow: inset 0 0 36px 8px rgba(249, 115, 22, 0.72), inset 0 0 80px 14px rgba(245, 184, 46, 0.45);
+}
+#feverGlow.fever-2x {
+  opacity: 0.75;
+  animation: feverPulse 1.3s ease-in-out infinite;
+}
+#feverGlow.fever-3x {
+  opacity: 0.92;
+  box-shadow: inset 0 0 46px 12px rgba(249, 115, 22, 0.85), inset 0 0 95px 18px rgba(245, 184, 46, 0.6);
+  animation: feverPulse 0.95s ease-in-out infinite;
+}
+#feverGlow.fever-5x {
+  opacity: 1;
+  box-shadow: inset 0 0 58px 16px rgba(245, 184, 46, 0.95), inset 0 0 115px 24px rgba(239, 68, 68, 0.65);
+  animation: feverPulse 0.65s ease-in-out infinite;
+}
+@keyframes feverPulse {
+  0%, 100% { filter: brightness(0.95); }
+  50% { filter: brightness(1.35); }
+}
+
+#confettiCanvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 90;
+}
+
+/* App Shell */
+#app {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 520px;
+  height: 100%;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  padding-top: var(--safe-t);
+}
+
+#app.shake {
+  animation: screenShake 0.36s cubic-bezier(.36,.07,.19,.97) both;
+}
+@keyframes screenShake {
+  0%, 100% { transform: translate3d(0,0,0); }
+  15% { transform: translate3d(-5px, 2px, 0) rotate(-0.4deg); }
+  30% { transform: translate3d(5px, -3px, 0) rotate(0.4deg); }
+  45% { transform: translate3d(-4px, 2px, 0); }
+  60% { transform: translate3d(4px, -2px, 0); }
+  75% { transform: translate3d(-2px, 1px, 0); }
+}
+
+/* Views (Instant tab switching, zero blank flash) */
+.view {
+  display: none;
+  flex: 1;
+  flex-direction: column;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 12px 14px calc(92px + var(--safe-b));
+  -webkit-overflow-scrolling: touch;
+}
+.view.active {
+  display: flex;
+}
+#viewBattle {
+  padding: 8px 12px calc(12px + var(--safe-b));
+  overflow-y: auto;
+}
+
+/* Top Bar (Lobby / Vault / Ranks) */
+.top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+  flex-shrink: 0;
+}
+.brand-lockup {
+  display: flex;
+  flex-direction: column;
+}
+.brand-title {
+  font-size: 1.25rem;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  line-height: 1.05;
+  background: linear-gradient(180deg, #FFF7D6 0%, #F5B82E 52%, #C97A10 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 2px 6px rgba(245, 184, 46, 0.32));
+}
+.brand-sub {
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  margin-top: 2px;
+}
+
+.hud-pills {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.stat-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: linear-gradient(180deg, #222634 0%, #151822 100%);
+  border: 1px solid rgba(245, 184, 46, 0.35);
+  border-radius: 999px;
+  padding: 5px 10px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 3px 0 #090A0E, inset 0 1px 0 rgba(255,255,255,0.14);
+}
+.stat-pill.streak {
+  border-color: rgba(249, 115, 22, 0.45);
+  color: #FDBA74;
+}
+.stat-pill.coins {
+  color: var(--gold-hi);
+}
+.gear-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  border: 1px solid rgba(255,255,255,0.14);
+  background: linear-gradient(180deg, #252938 0%, #161923 100%);
+  color: #E5E7EB;
+  font-size: 1rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 3px 0 #090A0E, inset 0 1px 0 rgba(255,255,255,0.16);
+  transition: transform 0.08s ease, box-shadow 0.08s ease;
+}
+.gear-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #090A0E;
+}
+
+/* 3D Tactile Casino Hero Banner */
+.lobby-hero {
+  position: relative;
+  border-radius: 20px;
+  padding: 16px 16px 14px;
+  margin-bottom: 14px;
+  background:
+    radial-gradient(circle at 88% 20%, rgba(245, 184, 46, 0.24), transparent 52%),
+    radial-gradient(circle at 12% 90%, rgba(16, 185, 129, 0.16), transparent 55%),
+    linear-gradient(155deg, #202433 0%, #13151E 100%);
+  border: 1.5px solid rgba(245, 184, 46, 0.35);
+  box-shadow: 0 6px 0 #08090D, 0 14px 28px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.18);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.hero-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.hero-copy {
+  flex: 1;
+}
+.hero-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--emerald);
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  padding: 3px 8px;
+  border-radius: 999px;
+  margin-bottom: 6px;
+}
+.hero-headline {
+  font-size: 1.18rem;
+  font-weight: 900;
+  line-height: 1.18;
+  color: #FFF;
+  margin-bottom: 4px;
+}
+.hero-meta {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  line-height: 1.35;
+}
+.hero-deck-visual {
+  position: relative;
+  width: 68px;
+  height: 86px;
+  flex-shrink: 0;
+}
+.mini-stack-card {
+  position: absolute;
+  inset: 0;
+  border-radius: 11px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.65rem;
+  box-shadow: 0 5px 12px rgba(0,0,0,0.55);
+}
+.mini-stack-card.back {
+  background: linear-gradient(135deg, #2A1F10, #161822);
+  border: 1.5px solid rgba(245, 184, 46, 0.45);
+  transform: rotate(-11deg) translate(-7px, 3px);
+}
+.mini-stack-card.front {
+  background: linear-gradient(145deg, #2E2412 0%, #1B1D29 55%, #152622 100%);
+  border: 2px solid var(--gold);
+  transform: rotate(5deg);
+  box-shadow: 0 4px 0 #854D0E, 0 8px 18px rgba(245,184,46,0.22), inset 0 1px 0 rgba(255,255,255,0.3);
+}
+.mini-stack-tag {
+  font-size: 0.5rem;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  color: var(--gold-hi);
+  margin-top: 2px;
+}
+
+/* Section Label */
+.sec-label {
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin: 2px 2px 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* Horizontal 3D Mode Carousel */
+.mode-carousel {
+  display: flex;
+  gap: 11px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  padding: 4px 2px 12px;
+  margin: 0 -2px 8px;
+  scrollbar-width: none;
+  flex-shrink: 0;
+}
+.mode-carousel::-webkit-scrollbar { display: none; }
+
+.mode-card {
+  position: relative;
+  flex: 0 0 78%;
+  max-width: 280px;
+  scroll-snap-align: center;
+  border-radius: 18px;
+  padding: 14px;
+  background: linear-gradient(160deg, #1F2330 0%, #14161F 100%);
+  border: 2px solid rgba(255,255,255,0.1);
+  box-shadow: 0 6px 0 #090A0E, inset 0 1px 0 rgba(255,255,255,0.14);
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.2s ease, box-shadow 0.15s ease;
+  text-align: left;
+  color: var(--text);
+}
+.mode-card:active {
+  transform: translateY(3px);
+  box-shadow: 0 3px 0 #090A0E;
+}
+.mode-card.selected {
+  border-color: var(--gold);
+  background:
+    radial-gradient(circle at 90% 10%, rgba(245, 184, 46, 0.22), transparent 55%),
+    linear-gradient(160deg, #27231A 0%, #171822 100%);
+  box-shadow: 0 6px 0 #78480A, 0 10px 24px rgba(245, 184, 46, 0.2), inset 0 1px 0 rgba(255, 224, 130, 0.35);
+}
+.mode-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.mode-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.35rem;
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.12);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.18);
+}
+.mode-badge {
+  font-size: 0.62rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: rgba(245, 184, 46, 0.16);
+  color: var(--gold-hi);
+  border: 1px solid rgba(245, 184, 46, 0.35);
+}
+.mode-badge.emerald {
+  background: rgba(16, 185, 129, 0.16);
+  color: #6EE7B7;
+  border-color: rgba(16, 185, 129, 0.38);
+}
+.mode-badge.amber {
+  background: rgba(249, 115, 22, 0.18);
+  color: #FDBA74;
+  border-color: rgba(249, 115, 22, 0.42);
+}
+.mode-badge.crimson {
+  background: rgba(239, 68, 68, 0.16);
+  color: #FCA5A5;
+  border-color: rgba(239, 68, 68, 0.4);
+}
+.mode-name {
+  font-size: 1.02rem;
+  font-weight: 900;
+  margin-bottom: 4px;
+}
+.mode-desc {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  line-height: 1.35;
+  margin-bottom: 8px;
+}
+.mode-reward {
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: var(--gold);
+}
+
+.carousel-dots {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin-bottom: 14px;
+  flex-shrink: 0;
+}
+.c-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(255,255,255,0.18);
+  transition: all 0.2s ease;
+}
+.c-dot.active {
+  width: 22px;
+  background: var(--gold);
+  box-shadow: 0 0 8px rgba(245,184,46,0.55);
+}
+
+/* Massive Glossy 3D BATTLE NOW Button */
+.battle-cta {
+  position: relative;
+  width: 100%;
+  border: none;
+  border-radius: 18px;
+  padding: 18px 20px;
+  background: linear-gradient(180deg, #FFE082 0%, #F5B82E 38%, #D97706 100%);
+  color: #1A1104;
+  font-size: 1.2rem;
+  font-weight: 950;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  box-shadow: 0 7px 0 #78350F, 0 14px 28px rgba(245, 184, 46, 0.34), inset 0 2px 0 rgba(255, 255, 255, 0.65);
+  transition: transform 0.08s ease, box-shadow 0.08s ease;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+.battle-cta::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -70%;
+  width: 45%;
+  height: 100%;
+  background: linear-gradient(105deg, transparent 20%, rgba(255,255,255,0.48) 50%, transparent 80%);
+  animation: ctaSheen 3.2s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes ctaSheen {
+  0%, 60% { left: -70%; }
+  100% { left: 135%; }
+}
+.battle-cta:active {
+  transform: translateY(5px);
+  box-shadow: 0 2px 0 #78350F, 0 4px 12px rgba(245, 184, 46, 0.25), inset 0 2px 0 rgba(255, 255, 255, 0.45);
+}
+
+.usman-tm {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.56rem;
+  font-weight: 900;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--gold-hi);
+  background: linear-gradient(180deg, rgba(245, 184, 46, 0.18) 0%, rgba(245, 184, 46, 0.06) 100%);
+  border: 1px solid rgba(245, 184, 46, 0.42);
+  border-radius: 6px;
+  padding: 2px 6px;
+  margin-top: 4px;
+  width: fit-content;
+  box-shadow: inset 0 1px 0 rgba(255, 224, 130, 0.28);
+}
+.usman-foot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-align: center;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(245, 184, 46, 0.78);
+  margin-top: 14px;
+  flex-shrink: 0;
+}
+.usman-foot .tm-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 5px;
+  font-size: 0.58rem;
+  font-weight: 950;
+  color: #1A1104;
+  background: linear-gradient(145deg, #FFE082 0%, #F5B82E 60%, #B45309 100%);
+  box-shadow: 0 2px 0 #78350F, inset 0 1px 0 rgba(255,255,255,0.55);
+}
+.usman-foot .tm-sep {
+  color: rgba(156, 163, 175, 0.45);
+}
+.usman-foot .tm-copy {
+  color: rgba(209, 213, 219, 0.68);
+  font-size: 0.6rem;
+  letter-spacing: 0.08em;
+}
+
+/* =====================================================
+   FLOATING PILL BOTTOM DOCK (3 FUN TABS ONLY)
+   ===================================================== */
+.bottom-dock-wrap {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 0 16px calc(12px + var(--safe-b));
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 40;
+}
+body.in-battle .bottom-dock-wrap {
+  display: none;
+}
+.bottom-dock {
+  pointer-events: auto;
+  width: 100%;
+  max-width: 390px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  padding: 6px;
+  border-radius: 999px;
+  background: rgba(20, 22, 31, 0.92);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1.5px solid rgba(245, 184, 46, 0.24);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65), 0 4px 0 #07080B, inset 0 1px 0 rgba(255,255,255,0.12);
+}
+.dock-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  border-radius: 999px;
+  padding: 9px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+.dock-btn .d-ico {
+  font-size: 1.15rem;
+  line-height: 1;
+}
+.dock-btn.active {
+  background: linear-gradient(180deg, rgba(245, 184, 46, 0.24) 0%, rgba(245, 184, 46, 0.1) 100%);
+  color: var(--gold-hi);
+  box-shadow: inset 0 1px 0 rgba(255, 224, 130, 0.35), 0 0 12px rgba(245, 184, 46, 0.16);
+}
+
+/* =====================================================
+   SLIM 1-ROW GAMEPLAY HUD & TOAST BELOW HUD
+   ===================================================== */
+.battle-hud {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  height: 46px;
+  padding: 0 8px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #1E2230 0%, #141721 100%);
+  border: 1px solid rgba(255,255,255,0.11);
+  box-shadow: 0 4px 0 #08090D, inset 0 1px 0 rgba(255,255,255,0.12);
+  margin-bottom: 8px;
+  flex-shrink: 0;
+}
+.hud-exit {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  border: 1px solid rgba(239,68,68,0.35);
+  background: rgba(239,68,68,0.14);
+  color: #FCA5A5;
+  font-size: 0.9rem;
+  font-weight: 900;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.hud-scorebox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.hud-side {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--text-muted);
+}
+.hud-num {
+  font-size: 1.08rem;
+  font-weight: 950;
+  color: #FFF;
+  min-width: 18px;
+  text-align: center;
+}
+.hud-num.p1 { color: #34D399; }
+.hud-num.p2 { color: #F87171; }
+.hud-round {
+  font-size: 0.66rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: var(--gold-hi);
+  background: rgba(245, 184, 46, 0.14);
+  border: 1px solid rgba(245, 184, 46, 0.3);
+  padding: 3px 8px;
+  border-radius: 999px;
+}
+.hud-mult {
+  font-size: 0.7rem;
+  font-weight: 900;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: rgba(249, 115, 22, 0.16);
+  border: 1px solid rgba(249, 115, 22, 0.4);
+  color: #FDBA74;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Toast Slides Cleanly BELOW HUD */
+#toastBanner {
+  position: fixed;
+  top: calc(62px + var(--safe-t));
+  left: 50%;
+  transform: translate(-50%, -18px);
+  z-index: 60;
+  max-width: min(92vw, 420px);
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #272318 0%, #151720 100%);
+  border: 1.5px solid var(--gold);
+  color: var(--gold-hi);
+  font-size: 0.76rem;
+  font-weight: 800;
+  box-shadow: 0 8px 22px rgba(0,0,0,0.65);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.22s ease, transform 0.25s cubic-bezier(.22,1,.36,1);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#toastBanner.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* =====================================================
+   3D CARD-FLIP OPPONENT ARENA & FOIL CARDS
+   ===================================================== */
+.arena-stack {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  position: relative;
+}
+
+.opp-stage {
+  perspective: 1100px;
+  width: 100%;
+  min-height: 158px;
+  position: relative;
+}
+.flip-card {
+  width: 100%;
+  min-height: 158px;
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.flip-card.flipped {
+  transform: rotateY(180deg);
+}
+.flip-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  border-radius: 18px;
+  overflow: hidden;
+}
+.flip-back {
+  background:
+    radial-gradient(circle at 50% 45%, rgba(245, 184, 46, 0.16), transparent 62%),
+    repeating-linear-gradient(45deg, rgba(245,184,46,0.05) 0 4px, transparent 4px 12px),
+    linear-gradient(150deg, #211D15 0%, #13151E 100%);
+  border: 2px solid rgba(245, 184, 46, 0.5);
+  box-shadow: 0 6px 0 #090A0E, inset 0 1px 0 rgba(255, 224, 130, 0.3);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 12px;
+}
+.back-crest {
+  width: 54px;
+  height: 54px;
+  border-radius: 16px;
+  background: linear-gradient(145deg, #F5B82E, #B45309);
+  color: #1A1104;
+  font-weight: 950;
+  font-size: 1.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 0 #78350F, 0 0 18px rgba(245, 184, 46, 0.35), inset 0 2px 0 rgba(255,255,255,0.55);
+}
+.back-title {
+  font-size: 0.84rem;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--gold-hi);
+}
+.back-hint {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+
+.flip-front {
+  transform: rotateY(180deg);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+/* Rarity Foil Card Themes */
+.card-shell {
+  border-radius: 18px;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 7px 0 #08090D, 0 14px 26px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.22);
+}
+.tier-0 {
+  background: linear-gradient(160deg, #251E19 0%, #15171F 100%);
+  border: 2px solid #B46934;
+}
+.tier-1 {
+  background: linear-gradient(160deg, #232734 0%, #141720 100%);
+  border: 2px solid #CBD5E1;
+}
+.tier-2 {
+  background:
+    radial-gradient(circle at 85% 15%, rgba(245, 184, 46, 0.22), transparent 55%),
+    linear-gradient(160deg, #2B2415 0%, #161822 100%);
+  border: 2px solid #F5B82E;
+  box-shadow: 0 7px 0 #6B4208, 0 12px 24px rgba(245,184,46,0.18), inset 0 1px 0 rgba(255,232,163,0.4);
+}
+.tier-3 {
+  background:
+    radial-gradient(circle at 18% 12%, rgba(16, 185, 129, 0.25), transparent 52%),
+    radial-gradient(circle at 88% 18%, rgba(245, 184, 46, 0.3), transparent 52%),
+    linear-gradient(155deg, #232016 0%, #151923 55%, #122420 100%);
+  border: 2.5px solid #FFE082;
+  box-shadow: 0 7px 0 #78480A, 0 0 24px rgba(245, 184, 46, 0.28), inset 0 1px 0 rgba(255,255,255,0.5);
+}
+.tier-3::before, .tier-2::before {
+  content: '';
+  position: absolute;
+  inset: -40%;
+  background: linear-gradient(115deg, transparent 40%, rgba(255, 240, 180, 0.13) 50%, transparent 60%);
+  animation: foilSweep 4.2s linear infinite;
+  pointer-events: none;
+}
+@keyframes foilSweep {
+  0% { transform: translateX(-55%); }
+  100% { transform: translateX(55%); }
+}
+
+/* Clash Slam Animation */
+.clash-slam {
+  animation: cardSlam 0.32s cubic-bezier(.18,.89,.32,1.28);
+}
+@keyframes cardSlam {
+  0% { transform: scale(1.06); }
+  50% { transform: scale(0.96); }
+  100% { transform: scale(1); }
+}
+
+/* Card Header with Auto-Scaling Typography */
+.card-hdr {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  position: relative;
+  z-index: 2;
+}
+.flag-medallion {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #2B3042 0%, #141722 100%);
+  border: 1.5px solid rgba(255,255,255,0.2);
+  box-shadow: 0 3px 0 #090A0E, inset 0 1px 0 rgba(255,255,255,0.28);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  position: relative;
+}
+.flag-medallion.sm {
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+}
+.flag-emoji {
+  font-size: 1.75rem;
+  line-height: 1;
+}
+.flag-medallion.sm .flag-emoji {
+  font-size: 1.45rem;
+}
+.flag-ioc {
+  position: absolute;
+  bottom: -4px;
+  right: -4px;
+  font-size: 0.48rem;
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  background: #0D0E12;
+  color: var(--gold-hi);
+  border: 1px solid rgba(245,184,46,0.45);
+  border-radius: 5px;
+  padding: 1px 3px;
+}
+
+.card-ident {
+  flex: 1;
+  min-width: 0;
+}
+.card-name {
+  font-size: clamp(0.98rem, 4.3vw, 1.2rem);
+  font-weight: 950;
+  line-height: 1.12;
+  color: #FFF;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  word-break: break-word;
+}
+.card-name.len-med { font-size: clamp(0.86rem, 3.6vw, 1.04rem); }
+.card-name.len-long { font-size: clamp(0.76rem, 3.1vw, 0.92rem); }
+
+.card-badges {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 4px;
+  flex-wrap: wrap;
+}
+.badge-chip {
+  font-size: 0.58rem;
+  font-weight: 850;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(255,255,255,0.08);
+  color: #D1D5DB;
+  border: 1px solid rgba(255,255,255,0.12);
+}
+.tier-badge-0 { background: rgba(180,105,52,0.22); color: #FDBA74; border-color: rgba(180,105,52,0.5); }
+.tier-badge-1 { background: rgba(203,213,225,0.18); color: #F1F5F9; border-color: rgba(203,213,225,0.45); }
+.tier-badge-2 { background: rgba(245,184,46,0.22); color: #FDE68A; border-color: rgba(245,184,46,0.55); }
+.tier-badge-3 { background: linear-gradient(90deg, rgba(16,185,129,0.28), rgba(245,184,46,0.32)); color: #FFF7D6; border-color: #FFE082; }
+
+/* Opponent Revealed Mini-Stats Grid */
+.opp-stats-mini {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+  margin-top: 8px;
+  position: relative;
+  z-index: 2;
+}
+.opp-mini-cell {
+  background: rgba(13, 14, 18, 0.65);
+  border: 1px solid rgba(255,255,255,0.09);
+  border-radius: 9px;
+  padding: 5px 6px;
+  text-align: center;
+  transition: all 0.2s ease;
+}
+.opp-mini-cell.win {
+  background: rgba(16, 185, 129, 0.24);
+  border-color: var(--emerald);
+  box-shadow: 0 0 12px rgba(16, 185, 129, 0.45);
+}
+.opp-mini-cell.lose {
+  background: rgba(239, 68, 68, 0.22);
+  border-color: var(--crimson);
+}
+.opp-mini-cell.draw {
+  background: rgba(245, 184, 46, 0.22);
+  border-color: var(--gold);
+}
+.opp-mini-lbl {
+  font-size: 0.54rem;
+  font-weight: 800;
+  color: var(--text-muted);
+  text-transform: uppercase;
+}
+.opp-mini-val {
+  font-size: 0.72rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  color: #FFF;
+  margin-top: 1px;
+}
+
+/* Clash Divider / Center Callout */
+.clash-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 28px;
+  position: relative;
+}
+.vs-pill {
+  font-size: 0.72rem;
+  font-weight: 950;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #252938 0%, #14161F 100%);
+  border: 1px solid rgba(245, 184, 46, 0.4);
+  color: var(--gold-hi);
+  box-shadow: 0 3px 0 #08090D;
+  transition: all 0.18s ease;
+}
+.vs-pill.win {
+  background: linear-gradient(180deg, #10B981, #047857);
+  border-color: #6EE7B7;
+  color: #FFF;
+  transform: scale(1.12);
+}
+.vs-pill.lose {
+  background: linear-gradient(180deg, #EF4444, #991B1B);
+  border-color: #FCA5A5;
+  color: #FFF;
+  transform: scale(1.06);
+}
+.vs-pill.draw {
+  background: linear-gradient(180deg, #F5B82E, #B45309);
+  border-color: #FEF08A;
+  color: #1A1104;
+}
+
+/* Player Active Card + 6 Tappable 3D Stat Bars */
+.player-card {
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  position: relative;
+  z-index: 2;
+}
+.stat-btn {
+  position: relative;
+  border: 1.5px solid rgba(255,255,255,0.12);
+  border-radius: 13px;
+  padding: 9px 10px 8px;
+  background: linear-gradient(180deg, #252A3A 0%, #171A25 100%);
+  color: #FFF;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 4px 0 #0A0B10, inset 0 1px 0 rgba(255,255,255,0.18);
+  transition: transform 0.08s ease, box-shadow 0.08s ease, border-color 0.16s ease, background 0.16s ease;
+  overflow: hidden;
+}
+.stat-btn:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #0A0B10;
+}
+.stat-btn:disabled {
+  cursor: default;
+}
+.stat-btn.picked-win {
+  background: linear-gradient(180deg, #10B981 0%, #059669 100%);
+  border-color: #A7F3D0;
+  box-shadow: 0 4px 0 #065F46, 0 0 18px rgba(16, 185, 129, 0.55);
+}
+.stat-btn.picked-lose {
+  background: linear-gradient(180deg, #EF4444 0%, #B91C1C 100%);
+  border-color: #FECACA;
+  box-shadow: 0 4px 0 #7F1D1D, 0 0 16px rgba(239, 68, 68, 0.45);
+}
+.stat-btn.picked-draw {
+  background: linear-gradient(180deg, #F5B82E 0%, #D97706 100%);
+  border-color: #FEF08A;
+  color: #1A1104;
+  box-shadow: 0 4px 0 #78350F;
+}
+.stat-btn.picked-draw .s-lbl { color: #451A03; }
+.stat-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  margin-bottom: 3px;
+}
+.s-lbl {
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.s-ico {
+  font-size: 0.78rem;
+}
+.s-val {
+  font-size: 0.94rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+  margin-bottom: 5px;
+}
+.s-bar-track {
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(0,0,0,0.4);
+  overflow: hidden;
+}
+.s-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--amber), var(--gold));
+}
+.stat-btn.picked-win .s-bar-fill,
+.stat-btn.picked-lose .s-bar-fill,
+.stat-btn.picked-draw .s-bar-fill {
+  background: rgba(255,255,255,0.75);
+}
+
+/* Floating Pop-up Juice Text */
+.float-pop {
+  position: fixed;
+  left: 50%;
+  top: 44%;
+  transform: translate(-50%, 0) scale(0.85);
+  z-index: 80;
+  pointer-events: none;
+  font-size: 1.25rem;
+  font-weight: 950;
+  letter-spacing: 0.05em;
+  text-shadow: 0 3px 12px rgba(0,0,0,0.85);
+  animation: floatUpPop 1.05s cubic-bezier(.16,1,.3,1) forwards;
+  white-space: nowrap;
+}
+.float-pop.gold { color: var(--gold-hi); }
+.float-pop.emerald { color: #34D399; }
+.float-pop.crimson { color: #F87171; }
+@keyframes floatUpPop {
+  0% { opacity: 0; transform: translate(-50%, 14px) scale(0.7); }
+  20% { opacity: 1; transform: translate(-50%, -8px) scale(1.12); }
+  75% { opacity: 1; transform: translate(-50%, -44px) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -74px) scale(0.92); }
+}
+
+/* =====================================================
+   CARD VAULT SCREEN
+   ===================================================== */
+.vault-progress-card {
+  border-radius: 16px;
+  padding: 12px 14px;
+  background: linear-gradient(160deg, #1E2230 0%, #14161F 100%);
+  border: 1px solid rgba(245,184,46,0.28);
+  box-shadow: 0 4px 0 #08090D;
+  margin-bottom: 10px;
+  flex-shrink: 0;
+}
+.vp-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 6px;
+}
+.vp-title { font-size: 0.78rem; font-weight: 850; color: var(--gold-hi); }
+.vp-count { font-size: 0.78rem; font-weight: 900; font-variant-numeric: tabular-nums; }
+.vp-track {
+  height: 9px;
+  border-radius: 999px;
+  background: #0B0C10;
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,0.08);
+}
+.vp-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--emerald), var(--gold));
+  transition: width 0.35s ease;
+}
+
+.search-wrap {
+  position: relative;
+  margin-bottom: 8px;
+  flex-shrink: 0;
+}
+.search-input {
+  width: 100%;
+  border-radius: 13px;
+  border: 1.5px solid rgba(255,255,255,0.12);
+  background: #141721;
+  color: #FFF;
+  font-size: 0.86rem;
+  font-weight: 600;
+  padding: 10px 14px 10px 36px;
+  outline: none;
+}
+.search-input:focus {
+  border-color: var(--gold);
+}
+.search-ico {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 0.9rem;
+  opacity: 0.65;
+  pointer-events: none;
+}
+
+.filter-chips {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 6px;
+  margin-bottom: 8px;
+  flex-shrink: 0;
+}
+.filter-chips::-webkit-scrollbar { display: none; }
+.f-chip {
+  flex-shrink: 0;
+  border: 1px solid rgba(255,255,255,0.12);
+  background: #171A24;
+  color: var(--text-muted);
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.f-chip.active {
+  background: linear-gradient(180deg, #F5B82E, #D97706);
+  color: #1A1104;
+  border-color: #FFE082;
+}
+
+.vault-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 9px;
+}
+@media (min-width: 440px) {
+  .vault-grid { grid-template-columns: repeat(3, 1fr); }
+}
+.v-card {
+  border-radius: 14px;
+  padding: 10px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 4px;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.1s ease;
+}
+.v-card:active { transform: scale(0.96); }
+.v-card.locked {
+  background: #12141C;
+  border: 1.5px dashed rgba(255,255,255,0.12);
+  opacity: 0.62;
+  cursor: default;
+}
+.v-flag { font-size: 1.9rem; line-height: 1; }
+.v-card.locked .v-flag { filter: grayscale(1) brightness(0.35); }
+.v-name {
+  font-size: 0.74rem;
+  font-weight: 850;
+  line-height: 1.15;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.v-sub {
+  font-size: 0.56rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+/* =====================================================
+   RANKS & STATS SCREEN
+   ===================================================== */
+.rank-banner {
+  border-radius: 20px;
+  padding: 16px;
+  background:
+    radial-gradient(circle at 85% 20%, rgba(245,184,46,0.22), transparent 55%),
+    linear-gradient(155deg, #242117 0%, #151720 100%);
+  border: 1.5px solid rgba(245,184,46,0.45);
+  box-shadow: 0 6px 0 #08090D;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.rank-emblem {
+  width: 58px;
+  height: 58px;
+  border-radius: 16px;
+  background: linear-gradient(145deg, #FFE082, #D97706);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.8rem;
+  box-shadow: 0 4px 0 #78350F, inset 0 2px 0 rgba(255,255,255,0.55);
+  flex-shrink: 0;
+}
+.rank-info { flex: 1; }
+.rank-lbl { font-size: 0.62rem; font-weight: 850; letter-spacing: 0.14em; color: var(--gold); text-transform: uppercase; }
+.rank-name { font-size: 1.18rem; font-weight: 950; margin: 2px 0 6px; }
+
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 9px;
+  margin-bottom: 12px;
+}
+.kpi-card {
+  border-radius: 15px;
+  padding: 12px;
+  background: linear-gradient(160deg, #1E2230 0%, #14161F 100%);
+  border: 1px solid rgba(255,255,255,0.09);
+  box-shadow: 0 4px 0 #08090D;
+}
+.kpi-lbl { font-size: 0.64rem; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.08em; }
+.kpi-val { font-size: 1.32rem; font-weight: 950; font-variant-numeric: tabular-nums; margin-top: 4px; color: #FFF; }
+.kpi-val.gold { color: var(--gold-hi); }
+.kpi-val.emerald { color: #34D399; }
+
+.boss-shelf {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.boss-tile {
+  border-radius: 14px;
+  padding: 10px 6px;
+  text-align: center;
+  background: #141721;
+  border: 1.5px solid rgba(255,255,255,0.1);
+}
+.boss-tile.cleared {
+  background: linear-gradient(160deg, #292214 0%, #161822 100%);
+  border-color: var(--gold);
+  box-shadow: 0 0 14px rgba(245,184,46,0.2);
+}
+.boss-ico { font-size: 1.5rem; margin-bottom: 4px; }
+.boss-name { font-size: 0.66rem; font-weight: 850; line-height: 1.2; }
+.boss-st { font-size: 0.56rem; font-weight: 800; color: var(--text-muted); margin-top: 3px; }
+.boss-tile.cleared .boss-st { color: var(--emerald); }
+
+.tier-breakdown {
+  border-radius: 16px;
+  padding: 12px 14px;
+  background: #151822;
+  border: 1px solid rgba(255,255,255,0.09);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.tb-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.78rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+/* =====================================================
+   MODALS (BACKDROP-FILTER: BLUR(8PX) + ZERO BLEED)
+   ===================================================== */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgba(7, 8, 12, 0.8);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+}
+.modal-backdrop.open {
+  display: flex;
+}
+.modal-box {
+  width: 100%;
+  max-width: 390px;
+  border-radius: 22px;
+  padding: 18px;
+  background: linear-gradient(165deg, #212534 0%, #13151E 100%);
+  border: 1.5px solid rgba(245, 184, 46, 0.42);
+  box-shadow: 0 18px 46px rgba(0,0,0,0.75), inset 0 1px 0 rgba(255,255,255,0.16);
+  position: relative;
+}
+.modal-hdr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+.modal-title {
+  font-size: 1.05rem;
+  font-weight: 950;
+  letter-spacing: 0.04em;
+  color: var(--gold-hi);
+}
+.modal-close {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  border: 1px solid rgba(255,255,255,0.14);
+  background: rgba(255,255,255,0.06);
+  color: #FFF;
+  font-size: 0.95rem;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 11px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+}
+.setting-lbl { font-size: 0.88rem; font-weight: 800; }
+.setting-sub { font-size: 0.7rem; color: var(--text-muted); margin-top: 2px; }
+.toggle-pill {
+  width: 50px;
+  height: 28px;
+  border-radius: 999px;
+  border: none;
+  background: #2D3244;
+  position: relative;
+  cursor: pointer;
+  transition: background 0.18s ease;
+}
+.toggle-pill.on { background: var(--emerald); }
+.toggle-pill::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #FFF;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.4);
+  transition: transform 0.18s ease;
+}
+.toggle-pill.on::after { transform: translateX(22px); }
+
+.btn-3d {
+  width: 100%;
+  border: none;
+  border-radius: 14px;
+  padding: 13px 16px;
+  font-size: 0.9rem;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: transform 0.08s ease, box-shadow 0.08s ease;
+}
+.btn-3d:active { transform: translateY(3px); }
+.btn-gold {
+  background: linear-gradient(180deg, #FFE082 0%, #F5B82E 48%, #D97706 100%);
+  color: #1A1104;
+  box-shadow: 0 5px 0 #78350F;
+}
+.btn-gold:active { box-shadow: 0 2px 0 #78350F; }
+.btn-emerald {
+  background: linear-gradient(180deg, #34D399 0%, #10B981 55%, #059669 100%);
+  color: #052E16;
+  box-shadow: 0 5px 0 #065F46;
+}
+.btn-emerald:active { box-shadow: 0 2px 0 #065F46; }
+.btn-crimson {
+  background: linear-gradient(180deg, #F87171 0%, #EF4444 55%, #B91C1C 100%);
+  color: #FFF;
+  box-shadow: 0 5px 0 #7F1D1D;
+}
+.btn-crimson:active { box-shadow: 0 2px 0 #7F1D1D; }
+.btn-ghost {
+  background: #1E2230;
+  color: #E5E7EB;
+  border: 1px solid rgba(255,255,255,0.14);
+  box-shadow: 0 4px 0 #090A0E;
+}
+.btn-ghost:active { box-shadow: 0 1px 0 #090A0E; }
+
+.res-emoji { font-size: 3rem; text-align: center; margin-bottom: 6px; }
+.res-title { font-size: 1.45rem; font-weight: 950; text-align: center; margin-bottom: 4px; }
+.res-sub { font-size: 0.82rem; color: var(--text-muted); text-align: center; margin-bottom: 14px; }
+.res-stats {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.res-box {
+  background: rgba(13,14,18,0.65);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 12px;
+  padding: 10px;
+  text-align: center;
+}
+.res-box-l { font-size: 0.62rem; font-weight: 800; color: var(--text-muted); text-transform: uppercase; }
+.res-box-v { font-size: 1.15rem; font-weight: 950; color: var(--gold-hi); margin-top: 2px; font-variant-numeric: tabular-nums; }
+.res-actions { display: flex; flex-direction: column; gap: 9px; }
+
+/* Pass & Play Privacy Overlay */
+.privacy-box {
+  text-align: center;
+  padding: 24px 18px;
+}
+.privacy-icon { font-size: 3rem; margin-bottom: 10px; }
+.privacy-turn { font-size: 1.35rem; font-weight: 950; color: var(--gold-hi); margin-bottom: 6px; }
+.privacy-desc { font-size: 0.84rem; color: var(--text-muted); margin-bottom: 18px; line-height: 1.4; }
+</style>
+</head>
+<body>
+<div id="feverGlow"></div>
+<canvas id="confettiCanvas"></canvas>
+<div id="toastBanner"></div>
+
+<div id="app">
+  <!-- ================= LOBBY VIEW ================= -->
+  <section id="viewLobby" class="view active">
+    <div class="top-bar">
+      <div class="brand-lockup">
+        <div class="brand-title">WORLD CLASH</div>
+        <div class="brand-sub">3D CARD BATTLE</div>
+        <div class="usman-tm">◆ USMAN™</div>
+      </div>
+      <div class="hud-pills">
+        <div class="stat-pill coins">🪙 <span id="lobbyCoins">500</span></div>
+        <div class="stat-pill streak">🔥 <span id="lobbyStreak">0</span></div>
+        <button class="gear-btn" id="openSettingsBtn" aria-label="Settings">⚙️</button>
+      </div>
+    </div>
+
+    <div class="lobby-hero">
+      <div class="hero-row">
+        <div class="hero-copy">
+          <div class="hero-kicker">● 206 NATIONS • 100% OFFLINE</div>
+          <div class="hero-headline">Clash Real Superpowers</div>
+          <div class="hero-meta" id="lobbyHeroMeta">8 / 206 cards unlocked • Next Boss: Regional</div>
+        </div>
+        <div class="hero-deck-visual">
+          <div class="mini-stack-card back">🌍</div>
+          <div class="mini-stack-card front">
+            <span>🏆</span>
+            <span class="mini-stack-tag">LEGEND</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sec-label">
+      <span>SELECT BATTLE MODE</span>
+      <span id="selectedModeTag" style="color:var(--gold)">QUICK CLASH</span>
+    </div>
+
+    <div class="mode-carousel" id="modeCarousel">
+      <button class="mode-card selected" data-mode="quick">
+        <div class="mode-top">
+          <div class="mode-icon">⚡</div>
+          <span class="mode-badge">5 ROUNDS</span>
+        </div>
+        <div class="mode-name">Quick Clash</div>
+        <div class="mode-desc">Fast 5-card duel against the AI. Beat their stats to claim the pot and unlock their cards.</div>
+        <div class="mode-reward">🪙 +180–350 Coins • Card Unlocks</div>
+      </button>
+
+      <button class="mode-card" data-mode="ladder">
+        <div class="mode-top">
+          <div class="mode-icon">👑</div>
+          <span class="mode-badge crimson" id="ladderTierBadge">BOSS 1/3</span>
+        </div>
+        <div class="mode-name">Championship Ladder</div>
+        <div class="mode-desc" id="ladderModeDesc">Defeat Regional, Continental, and World Champion bosses for massive coin jackpots.</div>
+        <div class="mode-reward" id="ladderRewardText">🪙 Up to +2,000 Coins</div>
+      </button>
+
+      <button class="mode-card" data-mode="fever">
+        <div class="mode-top">
+          <div class="mode-icon">🔥</div>
+          <span class="mode-badge amber">2x–5x FEVER</span>
+        </div>
+        <div class="mode-name">Endless Fever Streak</div>
+        <div class="mode-desc">Chain consecutive wins to ignite 2x, 3x, and 5x FEVER MODE with golden edge glow.</div>
+        <div class="mode-reward">🪙 Unlimited Multiplier Pot</div>
+      </button>
+
+      <button class="mode-card" data-mode="passplay">
+        <div class="mode-top">
+          <div class="mode-icon">🤝</div>
+          <span class="mode-badge emerald">2 PLAYERS</span>
+        </div>
+        <div class="mode-name">2P Pass &amp; Play</div>
+        <div class="mode-desc">Offline head-to-head duel on one phone with a privacy handoff screen between turns.</div>
+        <div class="mode-reward">🎮 5-Round Local Showdown</div>
+      </button>
+    </div>
+
+    <div class="carousel-dots" id="carouselDots">
+      <span class="c-dot active" data-dot="0"></span>
+      <span class="c-dot" data-dot="1"></span>
+      <span class="c-dot" data-dot="2"></span>
+      <span class="c-dot" data-dot="3"></span>
+    </div>
+
+    <button class="battle-cta" id="battleNowBtn">
+      <span>⚔️</span>
+      <span>BATTLE NOW</span>
+    </button>
+
+    <div class="usman-foot"><span class="tm-mark">U</span><span>USMAN™</span><span class="tm-sep">•</span><span class="tm-copy">© 2026</span></div>
+  </section>
+
+  <!-- ================= CARD VAULT VIEW ================= -->
+  <section id="viewVault" class="view">
+    <div class="top-bar">
+      <div class="brand-lockup">
+        <div class="brand-title">CARD VAULT</div>
+        <div class="brand-sub">TROPHY COLLECTION</div>
+      </div>
+      <div class="hud-pills">
+        <div class="stat-pill coins">🪙 <span id="vaultCoins">500</span></div>
+        <button class="gear-btn" id="openSettingsBtn2" aria-label="Settings">⚙️</button>
+      </div>
+    </div>
+
+    <div class="vault-progress-card">
+      <div class="vp-row">
+        <span class="vp-title">COLLECTION PROGRESS</span>
+        <span class="vp-count" id="vaultCountText">8 / 206 (4%)</span>
+      </div>
+      <div class="vp-track">
+        <div class="vp-fill" id="vaultProgressFill" style="width:4%"></div>
+      </div>
+    </div>
+
+    <div class="search-wrap">
+      <span class="search-ico">🔍</span>
+      <input type="text" id="vaultSearch" class="search-input" placeholder="Search 206 nations or IOC code..." autocomplete="off">
+    </div>
+
+    <div class="filter-chips" id="continentFilters">
+      <button class="f-chip active" data-cont="All">All (206)</button>
+      <button class="f-chip" data-cont="Asia">Asia</button>
+      <button class="f-chip" data-cont="Europe">Europe</button>
+      <button class="f-chip" data-cont="Africa">Africa</button>
+      <button class="f-chip" data-cont="Americas">Americas</button>
+      <button class="f-chip" data-cont="Oceania">Oceania</button>
+    </div>
+
+    <div class="vault-grid" id="vaultGrid"></div>
+    <div class="usman-foot"><span class="tm-mark">U</span><span>USMAN™</span><span class="tm-sep">•</span><span class="tm-copy">© 2026</span></div>
+  </section>
+
+  <!-- ================= RANKS & STATS VIEW ================= -->
+  <section id="viewRanks" class="view">
+    <div class="top-bar">
+      <div class="brand-lockup">
+        <div class="brand-title">RANKS &amp; STATS</div>
+        <div class="brand-sub">CAREER LEDGER</div>
+      </div>
+      <div class="hud-pills">
+        <div class="stat-pill coins">🪙 <span id="ranksCoins">500</span></div>
+        <button class="gear-btn" id="openSettingsBtn3" aria-label="Settings">⚙️</button>
+      </div>
+    </div>
+
+    <div class="rank-banner">
+      <div class="rank-emblem" id="rankEmblem">🥉</div>
+      <div class="rank-info">
+        <div class="rank-lbl">CURRENT RANK</div>
+        <div class="rank-name" id="rankTitle">Street Rookie</div>
+        <div class="vp-track">
+          <div class="vp-fill" id="rankProgressFill" style="width:10%"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-lbl">Win Rate</div>
+        <div class="kpi-val emerald" id="statWinRate">0%</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-lbl">Matches Won</div>
+        <div class="kpi-val" id="statWins">0</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-lbl">Best Fever Streak</div>
+        <div class="kpi-val gold" id="statBestStreak">0</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-lbl">Total Coins Earned</div>
+        <div class="kpi-val gold" id="statTotalCoins">500</div>
+      </div>
+    </div>
+
+    <div class="sec-label"><span>CHAMPIONSHIP BOSSES</span></div>
+    <div class="boss-shelf" id="bossShelf">
+      <div class="boss-tile" id="bossTile0">
+        <div class="boss-ico">🛡️</div>
+        <div class="boss-name">Regional Boss</div>
+        <div class="boss-st" id="bossSt0">READY</div>
+      </div>
+      <div class="boss-tile" id="bossTile1">
+        <div class="boss-ico">⚔️</div>
+        <div class="boss-name">Continental</div>
+        <div class="boss-st" id="bossSt1">LOCKED</div>
+      </div>
+      <div class="boss-tile" id="bossTile2">
+        <div class="boss-ico">👑</div>
+        <div class="boss-name">World Champ</div>
+        <div class="boss-st" id="bossSt2">LOCKED</div>
+      </div>
+    </div>
+
+    <div class="sec-label"><span>RARITY VAULT BREAKDOWN</span></div>
+    <div class="tier-breakdown" id="tierBreakdown"></div>
+
+    <div class="usman-foot"><span class="tm-mark">U</span><span>USMAN™</span><span class="tm-sep">•</span><span class="tm-copy">© 2026</span></div>
+  </section>
+
+  <!-- ================= BATTLE VIEW (SLIM 1-ROW HUD) ================= -->
+  <section id="viewBattle" class="view">
+    <div class="battle-hud">
+      <button class="hud-exit" id="exitBattleBtn" aria-label="Exit Match">✕</button>
+      <div class="hud-scorebox">
+        <div class="hud-side"><span id="hudP1Label">YOU</span> <span class="hud-num p1" id="hudP1Score">0</span></div>
+        <div class="hud-round" id="hudRound">RD 1/5</div>
+        <div class="hud-side"><span class="hud-num p2" id="hudP2Score">0</span> <span id="hudP2Label">AI</span></div>
+      </div>
+      <div class="hud-mult" id="hudMult">1x</div>
+    </div>
+
+    <div class="arena-stack">
+      <!-- 3D Flipping Opponent Card -->
+      <div class="opp-stage">
+        <div class="flip-card" id="oppFlipCard">
+          <div class="flip-face flip-back">
+            <div class="back-crest">WC</div>
+            <div class="back-title" id="oppBackTitle">AI OPPONENT</div>
+            <div class="back-hint">Pick a stat below to clash!</div>
+            <div style="font-size:0.52rem;font-weight:900;letter-spacing:0.18em;color:rgba(245,184,46,0.5);margin-top:2px;">USMAN™</div>
+          </div>
+          <div class="flip-face flip-front card-shell tier-0" id="oppFrontCard">
+            <div class="card-hdr">
+              <div class="flag-medallion sm">
+                <span class="flag-emoji" id="oppFlag">🏳️</span>
+                <span class="flag-ioc" id="oppIoc">IOC</span>
+              </div>
+              <div class="card-ident">
+                <div class="card-name" id="oppName">Opponent</div>
+                <div class="card-badges">
+                  <span class="badge-chip" id="oppCont">Asia</span>
+                  <span class="badge-chip tier-badge-0" id="oppTier">BRONZE</span>
+                </div>
+              </div>
+            </div>
+            <div class="opp-stats-mini" id="oppMiniStats"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Center Clash Status Pill -->
+      <div class="clash-bar">
+        <div class="vs-pill" id="vsPill">VS • CHOOSE STAT</div>
+      </div>
+
+      <!-- Player Active 3D Foil Card -->
+      <div class="card-shell player-card tier-0" id="playerCard">
+        <div class="card-hdr">
+          <div class="flag-medallion">
+            <span class="flag-emoji" id="pFlag">🏳️</span>
+            <span class="flag-ioc" id="pIoc">IOC</span>
+          </div>
+          <div class="card-ident">
+            <div class="card-name" id="pName">Country</div>
+            <div class="card-badges">
+              <span class="badge-chip" id="pCont">Asia</span>
+              <span class="badge-chip tier-badge-0" id="pTier">BRONZE</span>
+              <span class="badge-chip" id="pTurnTag" style="display:none;color:#6EE7B7;border-color:#10B981">P1 TURN</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="stat-grid" id="playerStatGrid"></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- FLOATING PILL BOTTOM DOCK (3 TABS ONLY) -->
+<div class="bottom-dock-wrap">
+  <nav class="bottom-dock" aria-label="Main Navigation">
+    <button class="dock-btn active" data-tab="Lobby">
+      <span class="d-ico">🎰</span>
+      <span>Lobby</span>
+    </button>
+    <button class="dock-btn" data-tab="Vault">
+      <span class="d-ico">🃏</span>
+      <span>Card Vault</span>
+    </button>
+    <button class="dock-btn" data-tab="Ranks">
+      <span class="d-ico">🏆</span>
+      <span>Ranks &amp; Stats</span>
+    </button>
+  </nav>
+</div>
+
+<!-- SETTINGS MODAL (Top-Right Gear Icon) -->
+<div class="modal-backdrop" id="settingsModal">
+  <div class="modal-box">
+    <div class="modal-hdr">
+      <div class="modal-title">⚙️ SETTINGS</div>
+      <button class="modal-close" id="closeSettingsBtn">✕</button>
+    </div>
+    <div class="setting-row">
+      <div>
+        <div class="setting-lbl">Sound Effects</div>
+        <div class="setting-sub">Offline Web Audio casino synth</div>
+      </div>
+      <button class="toggle-pill on" id="toggleSound" aria-label="Toggle Sound"></button>
+    </div>
+    <div class="setting-row" style="border-bottom:none;margin-bottom:14px;">
+      <div>
+        <div class="setting-lbl">Vibration &amp; Haptics</div>
+        <div class="setting-sub">Tactile feedback on card clash</div>
+      </div>
+      <button class="toggle-pill on" id="toggleHaptics" aria-label="Toggle Haptics"></button>
+    </div>
+    <button class="btn-3d btn-crimson" id="resetProgressBtn">Reset All Progress</button>
+    <div class="usman-foot" style="margin-top:16px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.08);"><span class="tm-mark">U</span><span>USMAN™</span><span class="tm-sep">•</span><span class="tm-copy">© 2026</span></div>
+  </div>
+</div>
+
+<!-- CARD INSPECTOR MODAL (From Card Vault) -->
+<div class="modal-backdrop" id="inspectModal">
+  <div class="modal-box" style="padding:14px;">
+    <div class="modal-hdr" style="margin-bottom:10px;">
+      <div class="modal-title">🃏 CARD INSPECTOR</div>
+      <button class="modal-close" id="closeInspectBtn">✕</button>
+    </div>
+    <div id="inspectBody"></div>
+  </div>
+</div>
+
+<!-- MATCH RESULT MODAL -->
+<div class="modal-backdrop" id="resultModal">
+  <div class="modal-box">
+    <div class="res-emoji" id="resEmoji">🏆</div>
+    <div class="res-title" id="resTitle">VICTORY!</div>
+    <div class="res-sub" id="resSub">You dominated the table</div>
+    <div class="res-stats">
+      <div class="res-box">
+        <div class="res-box-l">Coins Won</div>
+        <div class="res-box-v" id="resCoins">+0</div>
+      </div>
+      <div class="res-box">
+        <div class="res-box-l">Score / Streak</div>
+        <div class="res-box-v" id="resScore">0 - 0</div>
+      </div>
+    </div>
+    <div class="res-actions">
+      <button class="btn-3d btn-gold" id="playAgainBtn">PLAY AGAIN</button>
+      <button class="btn-3d btn-ghost" id="backLobbyBtn">BACK TO LOBBY</button>
+    </div>
+  </div>
+</div>
+
+<!-- 2P PASS & PLAY PRIVACY HANDOFF MODAL -->
+<div class="modal-backdrop" id="privacyModal">
+  <div class="modal-box privacy-box">
+    <div class="privacy-icon">🙈</div>
+    <div class="privacy-turn" id="privacyTitle">PASS TO PLAYER 2</div>
+    <div class="privacy-desc" id="privacyDesc">Hand the phone over so they can view their secret card and pick the next clash stat.</div>
+    <button class="btn-3d btn-emerald" id="privacyRevealBtn">TAP TO REVEAL CARD</button>
+  </div>
+</div>
+
+<script>
+// =========================================================================
+// VERIFIED 206-NATION DATASET (Extracted from THE WORLD Encyclopedia PDF)
+// =========================================================================
+const COUNTRIES = [{"n":"Afghanistan","ioc":"AFG","iso":"AF","c":"Asia","pop":43844111,"area":652230.0,"gdp":17780000000,"med":2,"mil":278250000,"life":66.3,"t":1},{"n":"Albania","ioc":"ALB","iso":"AL","c":"Europe","pop":2349622,"area":28748.0,"gdp":30510000000,"med":2,"mil":623610000,"life":79.8,"t":1},{"n":"Algeria","ioc":"ALG","iso":"DZ","c":"Africa","pop":47435312,"area":2381741.0,"gdp":287030000000,"med":20,"mil":25440000000,"life":76.5,"t":2},{"n":"American Samoa","ioc":"ASA","iso":"AS","c":"Oceania","pop":46029,"area":199.0,"gdp":871000000,"med":0,"mil":0,"life":73.0,"t":0},{"n":"Andorra","ioc":"AND","iso":"AD","c":"Europe","pop":82904,"area":468.0,"gdp":4570000000,"med":0,"mil":0,"life":84.2,"t":0},{"n":"Angola","ioc":"ANG","iso":"AO","c":"Africa","pop":39040039,"area":1246700.0,"gdp":121270000000,"med":0,"mil":1460000000,"life":64.8,"t":1},{"n":"Antigua and Barbuda","ioc":"ANT","iso":"AG","c":"Americas","pop":94209,"area":442.0,"gdp":2250000000,"med":0,"mil":0,"life":77.8,"t":0},{"n":"Argentina","ioc":"ARG","iso":"AR","c":"Americas","pop":45851378,"area":2780400.0,"gdp":685210000000,"med":80,"mil":3880000000,"life":77.5,"t":2},{"n":"Armenia","ioc":"ARM","iso":"AM","c":"Asia","pop":3086600,"area":29743.0,"gdp":29310000000,"med":22,"mil":1730000000,"life":78.3,"t":0},{"n":"Aruba","ioc":"ARU","iso":"AW","c":"Americas","pop":109545,"area":180.0,"gdp":4360000000,"med":0,"mil":0,"life":76.5,"t":0},{"n":"Australia","ioc":"AUS","iso":"AU","c":"Oceania","pop":27611026,"area":7692024.0,"gdp":1800000000000,"med":619,"mil":35330000000,"life":83.1,"t":3},{"n":"Austria","ioc":"AUT","iso":"AT","c":"Europe","pop":9206585,"area":83871.0,"gdp":585550000000,"med":367,"mil":6350000000,"life":82.0,"t":2},{"n":"Azerbaijan","ioc":"AZE","iso":"AZ","c":"Asia","pop":10243620,"area":86600.0,"gdp":75940000000,"med":56,"mil":4940000000,"life":74.6,"t":1},{"n":"Bahamas","ioc":"BAH","iso":"BS","c":"Americas","pop":403033,"area":13943.0,"gdp":17220000000,"med":16,"mil":0,"life":74.7,"t":0},{"n":"Bahrain","ioc":"BRN","iso":"BH","c":"Asia","pop":1603260,"area":765.0,"gdp":48970000000,"med":8,"mil":1470000000,"life":81.4,"t":1},{"n":"Bangladesh","ioc":"BAN","iso":"BD","c":"Asia","pop":175686899,"area":147570.0,"gdp":456320000000,"med":0,"mil":3830000000,"life":74.9,"t":2},{"n":"Barbados","ioc":"BAR","iso":"BB","c":"Americas","pop":282623,"area":430.0,"gdp":8020000000,"med":1,"mil":0,"life":76.3,"t":0},{"n":"Belarus","ioc":"BLR","iso":"BY","c":"Europe","pop":9082690,"area":207600.0,"gdp":93400000000,"med":105,"mil":1940000000,"life":74.4,"t":1},{"n":"Belgium","ioc":"BEL","iso":"BE","c":"Europe","pop":11919402,"area":30528.0,"gdp":725470000000,"med":177,"mil":14530000000,"life":82.3,"t":2},{"n":"Belize","ioc":"BIZ","iso":"BZ","c":"Americas","pop":422924,"area":22966.0,"gdp":3330000000,"med":0,"mil":33320000,"life":73.7,"t":0},{"n":"Benin","ioc":"BEN","iso":"BJ","c":"Africa","pop":14814460,"area":112622.0,"gdp":29090000000,"med":0,"mil":216910000,"life":61.0,"t":1},{"n":"Bermuda","ioc":"BER","iso":"BM","c":"Americas","pop":64555,"area":54.0,"gdp":9420000000,"med":2,"mil":0,"life":82.5,"t":0},{"n":"Bhutan","ioc":"BHU","iso":"BT","c":"Asia","pop":796682,"area":38394.0,"gdp":3650000000,"med":0,"mil":0,"life":73.3,"t":0},{"n":"Bolivia","ioc":"BOL","iso":"BO","c":"Americas","pop":12581843,"area":1098581.0,"gdp":64770000000,"med":0,"mil":688310000,"life":68.7,"t":1},{"n":"Bosnia and Herzegovina","ioc":"BIH","iso":"BA","c":"Europe","pop":3140095,"area":51209.0,"gdp":33510000000,"med":0,"mil":231400000,"life":78.0,"t":1},{"n":"Botswana","ioc":"BOT","iso":"BW","c":"Africa","pop":2562122,"area":582000.0,"gdp":19930000000,"med":4,"mil":614350000,"life":69.3,"t":0},{"n":"Brazil","ioc":"BRA","iso":"BR","c":"Americas","pop":212812405,"area":8515767.0,"gdp":2280000000000,"med":171,"mil":23950000000,"life":76.0,"t":3},{"n":"British Virgin Islands","ioc":"IVB","iso":"VG","c":"Americas","pop":39732,"area":151.0,"gdp":1598000000,"med":0,"mil":0,"life":77.4,"t":0},{"n":"Brunei","ioc":"BRU","iso":"BN","c":"Asia","pop":466330,"area":5765.0,"gdp":15000000000,"med":0,"mil":560270000,"life":75.5,"t":0},{"n":"Bulgaria","ioc":"BUL","iso":"BG","c":"Europe","pop":6430284,"area":110879.0,"gdp":131370000000,"med":239,"mil":2590000000,"life":75.8,"t":1},{"n":"Burkina Faso","ioc":"BUR","iso":"BF","c":"Africa","pop":24074580,"area":272967.0,"gdp":27630000000,"med":1,"mil":891560000,"life":61.3,"t":1},{"n":"Burundi","ioc":"BDI","iso":"BI","c":"Africa","pop":14390003,"area":27834.0,"gdp":3650000000,"med":2,"mil":226620000,"life":63.8,"t":1},{"n":"Cambodia","ioc":"CAM","iso":"KH","c":"Asia","pop":17847982,"area":181035.0,"gdp":51270000000,"med":0,"mil":738950000,"life":70.8,"t":1},{"n":"Cameroon","ioc":"CMR","iso":"CM","c":"Africa","pop":29879337,"area":475442.0,"gdp":59240000000,"med":6,"mil":627470000,"life":64.0,"t":1},{"n":"Canada","ioc":"CAN","iso":"CA","c":"Americas","pop":41651653,"area":9984670.0,"gdp":2320000000000,"med":597,"mil":37490000000,"life":82.1,"t":3},{"n":"Cape Verde","ioc":"CPV","iso":"CV","c":"Africa","pop":527326,"area":4033.0,"gdp":3060000000,"med":1,"mil":20080000,"life":76.2,"t":0},{"n":"Cayman Islands","ioc":"CAY","iso":"KY","c":"Americas","pop":75844,"area":264.0,"gdp":8120000000,"med":0,"mil":0,"life":80.5,"t":0},{"n":"Central African Republic","ioc":"CAF","iso":"CF","c":"Africa","pop":5513282,"area":622984.0,"gdp":4820000000,"med":0,"mil":74190000,"life":57.7,"t":0},{"n":"Chad","ioc":"CHA","iso":"TD","c":"Africa","pop":21003705,"area":1284000.0,"gdp":21470000000,"med":0,"mil":648810000,"life":55.2,"t":1},{"n":"Chile","ioc":"CHI","iso":"CL","c":"Americas","pop":19859921,"area":756102.0,"gdp":357370000000,"med":15,"mil":5330000000,"life":81.4,"t":2},{"n":"China","ioc":"CHN","iso":"CN","c":"Asia","pop":1406585000,"area":9706961.0,"gdp":19500000000000,"med":819,"mil":335520000000,"life":78.0,"t":3},{"n":"Chinese Taipei","ioc":"TPE","iso":"TW","c":"Asia","pop":23600776,"area":36193.0,"gdp":611391000000,"med":43,"mil":0,"life":81.6,"t":2},{"n":"Colombia","ioc":"COL","iso":"CO","c":"Americas","pop":53425635,"area":1141748.0,"gdp":457100000000,"med":38,"mil":14500000000,"life":77.9,"t":2},{"n":"Comoros","ioc":"COM","iso":"KM","c":"Africa","pop":882847,"area":1862.0,"gdp":1800000000,"med":0,"mil":0,"life":67.0,"t":0},{"n":"Cook Islands","ioc":"COK","iso":"CK","c":"Oceania","pop":7592,"area":236.0,"gdp":409077000,"med":0,"mil":0,"life":77.6,"t":0},{"n":"Costa Rica","ioc":"CRC","iso":"CR","c":"Americas","pop":5152950,"area":51100.0,"gdp":102900000000,"med":4,"mil":0,"life":81.0,"t":1},{"n":"Croatia","ioc":"CRO","iso":"HR","c":"Europe","pop":3874993,"area":56594.0,"gdp":106250000000,"med":59,"mil":2100000000,"life":78.9,"t":1},{"n":"Cuba","ioc":"CUB","iso":"CU","c":"Americas","pop":10937203,"area":109884.0,"gdp":107350000000,"med":244,"mil":128610000,"life":78.3,"t":1},{"n":"Cyprus","ioc":"CYP","iso":"CY","c":"Europe","pop":1370754,"area":9251.0,"gdp":43290000000,"med":2,"mil":663310000,"life":81.8,"t":1},{"n":"Czech Republic","ioc":"CZE","iso":"CZ","c":"Europe","pop":10912670,"area":78865.0,"gdp":391030000000,"med":111,"mil":7050000000,"life":80.0,"t":2},{"n":"Democratic Republic of the Congo","ioc":"COD","iso":"CD","c":"Africa","pop":112832473,"area":2344858.0,"gdp":92830000000,"med":0,"mil":1230000000,"life":62.1,"t":2},{"n":"Denmark","ioc":"DEN","iso":"DK","c":"Europe","pop":6009169,"area":43094.0,"gdp":470950000000,"med":216,"mil":14950000000,"life":82.3,"t":2},{"n":"Djibouti","ioc":"DJI","iso":"DJ","c":"Africa","pop":1184076,"area":23200.0,"gdp":4490000000,"med":1,"mil":36270000,"life":66.2,"t":0},{"n":"Dominica","ioc":"DMA","iso":"DM","c":"Americas","pop":65871,"area":751.0,"gdp":738200000,"med":1,"mil":0,"life":71.3,"t":0},{"n":"Dominican Republic","ioc":"DOM","iso":"DO","c":"Americas","pop":11520487,"area":48671.0,"gdp":127410000000,"med":15,"mil":1040000000,"life":73.9,"t":1},{"n":"Ecuador","ioc":"ECU","iso":"EC","c":"Americas","pop":18289896,"area":276841.0,"gdp":130320000000,"med":10,"mil":2740000000,"life":77.6,"t":1},{"n":"Egypt","ioc":"EGY","iso":"EG","c":"Africa","pop":118365995,"area":1002450.0,"gdp":365250000000,"med":41,"mil":2500000000,"life":71.8,"t":2},{"n":"El Salvador","ioc":"ESA","iso":"SV","c":"Americas","pop":6365503,"area":21041.0,"gdp":36710000000,"med":0,"mil":490000000,"life":72.3,"t":1},{"n":"Equatorial Guinea","ioc":"GEQ","iso":"GQ","c":"Africa","pop":1938431,"area":28051.0,"gdp":12820000000,"med":0,"mil":120730000,"life":63.9,"t":0},{"n":"Eritrea","ioc":"ERI","iso":"ER","c":"Africa","pop":3607003,"area":117600.0,"gdp":2070000000,"med":1,"mil":181580000,"life":68.9,"t":0},{"n":"Estonia","ioc":"EST","iso":"EE","c":"Europe","pop":1365370,"area":45227.0,"gdp":47320000000,"med":45,"mil":1580000000,"life":79.3,"t":1},{"n":"Eswatini","ioc":"SWZ","iso":"SZ","c":"Africa","pop":1256174,"area":17364.0,"gdp":5400000000,"med":0,"mil":93360000,"life":64.3,"t":0},{"n":"Ethiopia","ioc":"ETH","iso":"ET","c":"Africa","pop":135472051,"area":1104300.0,"gdp":126360000000,"med":62,"mil":528110000,"life":67.6,"t":2},{"n":"Federated States of Micronesia","ioc":"FSM","iso":"FM","c":"Oceania","pop":113683,"area":702.0,"gdp":514520000,"med":0,"mil":0,"life":67.4,"t":0},{"n":"Fiji","ioc":"FIJ","iso":"FJ","c":"Oceania","pop":933154,"area":18272.0,"gdp":6180000000,"med":4,"mil":81160000,"life":67.5,"t":0},{"n":"Finland","ioc":"FIN","iso":"FI","c":"Europe","pop":5644426,"area":338424.0,"gdp":318410000000,"med":486,"mil":8080000000,"life":82.3,"t":2},{"n":"France","ioc":"FRA","iso":"FR","c":"Europe","pop":68997455,"area":551695.0,"gdp":3380000000000,"med":985,"mil":68010000000,"life":83.0,"t":3},{"n":"Gabon","ioc":"GAB","iso":"GA","c":"Africa","pop":2593130,"area":267668.0,"gdp":23750000000,"med":1,"mil":356110000,"life":68.5,"t":0},{"n":"Georgia","ioc":"GEO","iso":"GE","c":"Asia","pop":3935766,"area":69700.0,"gdp":39540000000,"med":48,"mil":657880000,"life":74.7,"t":1},{"n":"Germany","ioc":"GER","iso":"DE","c":"Europe","pop":83522129,"area":357114.0,"gdp":5120000000000,"med":980,"mil":113590000000,"life":80.8,"t":3},{"n":"Ghana","ioc":"GHA","iso":"GH","c":"Africa","pop":35064272,"area":238533.0,"gdp":114210000000,"med":5,"mil":506650000,"life":65.7,"t":1},{"n":"Great Britain","ioc":"GBR","iso":"GB","c":"Europe","pop":69502000,"area":242900.0,"gdp":4010000000000,"med":1025,"mil":88980000000,"life":81.4,"t":3},{"n":"Greece","ioc":"GRE","iso":"GR","c":"Europe","pop":10369461,"area":131990.0,"gdp":280640000000,"med":129,"mil":8390000000,"life":81.8,"t":2},{"n":"Grenada","ioc":"GRN","iso":"GD","c":"Americas","pop":117303,"area":344.0,"gdp":1460000000,"med":5,"mil":0,"life":75.4,"t":0},{"n":"Guam","ioc":"GUM","iso":"GU","c":"Oceania","pop":168999,"area":549.0,"gdp":6910000000,"med":0,"mil":0,"life":77.4,"t":0},{"n":"Guatemala","ioc":"GUA","iso":"GT","c":"Americas","pop":18687881,"area":108889.0,"gdp":123310000000,"med":3,"mil":632870000,"life":72.7,"t":1},{"n":"Guinea","ioc":"GUI","iso":"GN","c":"Africa","pop":15099727,"area":245857.0,"gdp":42450000000,"med":0,"mil":600540000,"life":60.9,"t":1},{"n":"Guinea-Bissau","ioc":"GBS","iso":"GW","c":"Africa","pop":2249515,"area":36125.0,"gdp":2530000000,"med":0,"mil":22360000,"life":64.3,"t":0},{"n":"Guyana","ioc":"GUY","iso":"GY","c":"Americas","pop":835986,"area":214969.0,"gdp":26760000000,"med":1,"mil":247640000,"life":70.3,"t":0},{"n":"Haiti","ioc":"HAI","iso":"HT","c":"Americas","pop":11906095,"area":27750.0,"gdp":32080000000,"med":2,"mil":39140000,"life":65.1,"t":1},{"n":"Honduras","ioc":"HON","iso":"HN","c":"Americas","pop":11005850,"area":112492.0,"gdp":39600000000,"med":0,"mil":580250000,"life":73.0,"t":1},{"n":"Hong Kong","ioc":"HKG","iso":"HK","c":"Asia","pop":7498900,"area":1104.0,"gdp":427060000000,"med":13,"mil":0,"life":85.4,"t":2},{"n":"Hungary","ioc":"HUN","iso":"HU","c":"Europe","pop":9513965,"area":93028.0,"gdp":246490000000,"med":540,"mil":5000000000,"life":76.7,"t":2},{"n":"Iceland","ioc":"ISL","iso":"IS","c":"Europe","pop":391884,"area":103000.0,"gdp":38470000000,"med":4,"mil":0,"life":82.8,"t":1},{"n":"India","ioc":"IND","iso":"IN","c":"Asia","pop":1463865525,"area":3287590.0,"gdp":3910000000000,"med":41,"mil":92060000000,"life":72.2,"t":3},{"n":"Indonesia","ioc":"INA","iso":"ID","c":"Asia","pop":285721236,"area":1904569.0,"gdp":1450000000000,"med":40,"mil":15030000000,"life":71.3,"t":3},{"n":"Iran","ioc":"IRI","iso":"IR","c":"Asia","pop":92417681,"area":1648195.0,"gdp":443230000000,"med":88,"mil":7400000000,"life":77.9,"t":2},{"n":"Iraq","ioc":"IRQ","iso":"IQ","c":"Asia","pop":47020774,"area":438317.0,"gdp":229230000000,"med":1,"mil":6450000000,"life":72.4,"t":2},{"n":"Ireland","ioc":"IRL","iso":"IE","c":"Europe","pop":5475422,"area":70273.0,"gdp":680750000000,"med":42,"mil":1550000000,"life":83.0,"t":2},{"n":"Israel","ioc":"ISR","iso":"IL","c":"Asia","pop":10122800,"area":20770.0,"gdp":616590000000,"med":20,"mil":48280000000,"life":83.2,"t":2},{"n":"Italy","ioc":"ITA","iso":"IT","c":"Europe","pop":58943146,"area":301336.0,"gdp":2560000000000,"med":829,"mil":48140000000,"life":84.0,"t":3},{"n":"Ivory Coast","ioc":"CIV","iso":"CI","c":"Africa","pop":32711547,"area":322463.0,"gdp":99770000000,"med":5,"mil":759440000,"life":62.1,"t":1},{"n":"Jamaica","ioc":"JAM","iso":"JM","c":"Americas","pop":2837077,"area":10991.0,"gdp":22700000000,"med":94,"mil":286650000,"life":71.6,"t":0},{"n":"Japan","ioc":"JPN","iso":"JP","c":"Asia","pop":123366734,"area":377930.0,"gdp":4440000000000,"med":642,"mil":62160000000,"life":84.0,"t":3},{"n":"Jordan","ioc":"JOR","iso":"JO","c":"Asia","pop":11520684,"area":89342.0,"gdp":61610000000,"med":4,"mil":2560000000,"life":78.0,"t":1},{"n":"Kazakhstan","ioc":"KAZ","iso":"KZ","c":"Asia","pop":20843754,"area":2724900.0,"gdp":306330000000,"med":87,"mil":1310000000,"life":74.5,"t":2},{"n":"Kenya","ioc":"KEN","iso":"KE","c":"Africa","pop":57532493,"area":580367.0,"gdp":135940000000,"med":124,"mil":1470000000,"life":63.8,"t":2},{"n":"Kiribati","ioc":"KIR","iso":"KI","c":"Oceania","pop":136488,"area":811.0,"gdp":382770000,"med":0,"mil":0,"life":66.6,"t":0},{"n":"Kosovo","ioc":"KOS","iso":"XK","c":"Europe","pop":1977093,"area":10908.0,"gdp":11149000000,"med":5,"mil":0,"life":73.1,"t":0},{"n":"Kuwait","ioc":"KUW","iso":"KW","c":"Asia","pop":4865298,"area":17818.0,"gdp":157210000000,"med":3,"mil":8090000000,"life":84.6,"t":1},{"n":"Kyrgyzstan","ioc":"KGZ","iso":"KG","c":"Asia","pop":7343064,"area":199951.0,"gdp":22620000000,"med":13,"mil":601130000,"life":72.4,"t":0},{"n":"Laos","ioc":"LAO","iso":"LA","c":"Asia","pop":7873046,"area":236800.0,"gdp":18300000000,"med":0,"mil":22760000,"life":69.2,"t":0},{"n":"Latvia","ioc":"LAT","iso":"LV","c":"Europe","pop":1852831,"area":64559.0,"gdp":49330000000,"med":33,"mil":1730000000,"life":76.4,"t":1},{"n":"Lebanon","ioc":"LBN","iso":"LB","c":"Asia","pop":5849421,"area":10452.0,"gdp":36880000000,"med":4,"mil":828300000,"life":77.9,"t":1},{"n":"Lesotho","ioc":"LES","iso":"LS","c":"Africa","pop":2363325,"area":30355.0,"gdp":2520000000,"med":0,"mil":39910000,"life":57.8,"t":0},{"n":"Liberia","ioc":"LBR","iso":"LR","c":"Africa","pop":5731206,"area":111369.0,"gdp":5220000000,"med":0,"mil":44210000,"life":62.3,"t":0},{"n":"Libya","ioc":"LBA","iso":"LY","c":"Africa","pop":7458555,"area":1759540.0,"gdp":44550000000,"med":0,"mil":1570000000,"life":71.1,"t":1},{"n":"Liechtenstein","ioc":"LIE","iso":"LI","c":"Europe","pop":41057,"area":160.0,"gdp":8910000000,"med":10,"mil":0,"life":84.2,"t":0},{"n":"Lithuania","ioc":"LTU","iso":"LT","c":"Europe","pop":2889128,"area":65300.0,"gdp":96180000000,"med":30,"mil":2950000000,"life":77.2,"t":1},{"n":"Luxembourg","ioc":"LUX","iso":"LU","c":"Europe","pop":686466,"area":2586.0,"gdp":101160000000,"med":4,"mil":855410000,"life":83.2,"t":1},{"n":"Madagascar","ioc":"MAD","iso":"MG","c":"Africa","pop":32740678,"area":587041.0,"gdp":19480000000,"med":0,"mil":119680000,"life":63.8,"t":1},{"n":"Malawi","ioc":"MAW","iso":"MW","c":"Africa","pop":22216120,"area":118484.0,"gdp":14140000000,"med":0,"mil":162820000,"life":67.6,"t":1},{"n":"Malaysia","ioc":"MAS","iso":"MY","c":"Asia","pop":35977838,"area":330803.0,"gdp":472730000000,"med":15,"mil":4930000000,"life":76.8,"t":2},{"n":"Maldives","ioc":"MDV","iso":"MV","c":"Asia","pop":529676,"area":300.0,"gdp":7740000000,"med":0,"mil":0,"life":81.3,"t":0},{"n":"Mali","ioc":"MLI","iso":"ML","c":"Africa","pop":25198821,"area":1240192.0,"gdp":30130000000,"med":0,"mil":952900000,"life":60.7,"t":1},{"n":"Malta","ioc":"MLT","iso":"MT","c":"Europe","pop":581252,"area":316.0,"gdp":27900000000,"med":0,"mil":124660000,"life":83.0,"t":0},{"n":"Marshall Islands","ioc":"MHL","iso":"MH","c":"Oceania","pop":36282,"area":181.0,"gdp":303160000,"med":0,"mil":0,"life":67.1,"t":0},{"n":"Mauritania","ioc":"MTN","iso":"MR","c":"Africa","pop":5315065,"area":1030700.0,"gdp":12360000000,"med":0,"mil":321760000,"life":68.7,"t":0},{"n":"Mauritius","ioc":"MRI","iso":"MU","c":"Africa","pop":1243741,"area":2040.0,"gdp":17620000000,"med":1,"mil":23840000,"life":73.8,"t":0},{"n":"Mexico","ioc":"MEX","iso":"MX","c":"Americas","pop":131946900,"area":1964375.0,"gdp":1840000000000,"med":77,"mil":13650000000,"life":75.3,"t":3},{"n":"Moldova","ioc":"MDA","iso":"MD","c":"Europe","pop":2377108,"area":33846.0,"gdp":20350000000,"med":10,"mil":113290000,"life":71.3,"t":0},{"n":"Monaco","ioc":"MON","iso":"MC","c":"Europe","pop":38341,"area":2.0,"gdp":11970000000,"med":0,"mil":0,"life":86.5,"t":0},{"n":"Mongolia","ioc":"MGL","iso":"MN","c":"Asia","pop":3572835,"area":1564110.0,"gdp":25370000000,"med":31,"mil":221320000,"life":72.4,"t":0},{"n":"Montenegro","ioc":"MNE","iso":"ME","c":"Europe","pop":623115,"area":13812.0,"gdp":9340000000,"med":1,"mil":176540000,"life":77.9,"t":0},{"n":"Morocco","ioc":"MAR","iso":"MA","c":"Africa","pop":38430770,"area":446550.0,"gdp":183970000000,"med":26,"mil":6330000000,"life":75.5,"t":1},{"n":"Mozambique","ioc":"MOZ","iso":"MZ","c":"Africa","pop":35631653,"area":801590.0,"gdp":23540000000,"med":2,"mil":468060000,"life":63.8,"t":1},{"n":"Myanmar","ioc":"MYA","iso":"MM","c":"Asia","pop":54850648,"area":676578.0,"gdp":84500000000,"med":0,"mil":5010000000,"life":67.1,"t":2},{"n":"Namibia","ioc":"NAM","iso":"NA","c":"Africa","pop":3092816,"area":825615.0,"gdp":15080000000,"med":5,"mil":410520000,"life":67.5,"t":0},{"n":"Nauru","ioc":"NRO","iso":"NR","c":"Oceania","pop":12025,"area":21.0,"gdp":176040000,"med":0,"mil":0,"life":62.3,"t":0},{"n":"Nepal","ioc":"NEP","iso":"NP","c":"Asia","pop":29618118,"area":147181.0,"gdp":45490000000,"med":0,"mil":428290000,"life":70.6,"t":1},{"n":"Netherlands","ioc":"NED","iso":"NL","c":"Europe","pop":18087118,"area":41850.0,"gdp":1320000000000,"med":524,"mil":28940000000,"life":82.0,"t":3},{"n":"New Zealand","ioc":"NZL","iso":"NZ","c":"Oceania","pop":5324700,"area":270467.0,"gdp":264060000000,"med":166,"mil":2860000000,"life":82.0,"t":2},{"n":"Nicaragua","ioc":"NCA","iso":"NI","c":"Americas","pop":7007502,"area":130373.0,"gdp":22240000000,"med":0,"mil":116370000,"life":75.1,"t":0},{"n":"Niger","ioc":"NIG","iso":"NE","c":"Africa","pop":27917831,"area":1267000.0,"gdp":21230000000,"med":2,"mil":488890000,"life":61.4,"t":1},{"n":"Nigeria","ioc":"NGR","iso":"NG","c":"Africa","pop":237527782,"area":923768.0,"gdp":290790000000,"med":27,"mil":2100000000,"life":54.6,"t":3},{"n":"North Korea","ioc":"PRK","iso":"KP","c":"Asia","pop":26571036,"area":120538.0,"gdp":16447000000,"med":63,"mil":1600000000,"life":73.7,"t":1},{"n":"North Macedonia","ioc":"MKD","iso":"MK","c":"Europe","pop":1820509,"area":25713.0,"gdp":20220000000,"med":2,"mil":374750000,"life":76.6,"t":0},{"n":"Norway","ioc":"NOR","iso":"NO","c":"Europe","pop":5610870,"area":323802.0,"gdp":530760000000,"med":616,"mil":17030000000,"life":83.2,"t":2},{"n":"Oman","ioc":"OMA","iso":"OM","c":"Asia","pop":5494691,"area":309500.0,"gdp":109730000000,"med":0,"mil":5990000000,"life":80.2,"t":1},{"n":"Pakistan","ioc":"PAK","iso":"PK","c":"Asia","pop":255219554,"area":881912.0,"gdp":408630000000,"med":11,"mil":11870000000,"life":67.8,"t":3},{"n":"Palau","ioc":"PLW","iso":"PW","c":"Oceania","pop":17663,"area":459.0,"gdp":351680000,"med":0,"mil":0,"life":69.4,"t":0},{"n":"Palestine","ioc":"PLE","iso":"PS","c":"Asia","pop":5413596,"area":6220.0,"gdp":17170000000,"med":0,"mil":0,"life":69.2,"t":0},{"n":"Panama","ioc":"PAN","iso":"PA","c":"Americas","pop":4571189,"area":75417.0,"gdp":90700000000,"med":4,"mil":0,"life":79.8,"t":1},{"n":"Papua New Guinea","ioc":"PNG","iso":"PG","c":"Oceania","pop":10762817,"area":462840.0,"gdp":33110000000,"med":0,"mil":106480000,"life":66.3,"t":1},{"n":"Paraguay","ioc":"PAR","iso":"PY","c":"Americas","pop":7013078,"area":406752.0,"gdp":49280000000,"med":1,"mil":421100000,"life":74.0,"t":1},{"n":"Peru","ioc":"PER","iso":"PE","c":"Americas","pop":34576665,"area":1285216.0,"gdp":334850000000,"med":5,"mil":2600000000,"life":77.9,"t":2},{"n":"Philippines","ioc":"PHI","iso":"PH","c":"Asia","pop":116786962,"area":342353.0,"gdp":487090000000,"med":18,"mil":6380000000,"life":69.9,"t":2},{"n":"Poland","ioc":"POL","iso":"PL","c":"Europe","pop":36415130,"area":312679.0,"gdp":1040000000000,"med":335,"mil":46760000000,"life":78.4,"t":3},{"n":"Portugal","ioc":"POR","iso":"PT","c":"Europe","pop":11405627,"area":92090.0,"gdp":348640000000,"med":32,"mil":5860000000,"life":82.4,"t":2},{"n":"Puerto Rico","ioc":"PUR","iso":"PR","c":"Americas","pop":3184835,"area":8870.0,"gdp":129370000000,"med":12,"mil":0,"life":81.9,"t":1},{"n":"Qatar","ioc":"QAT","iso":"QA","c":"Asia","pop":2873401,"area":11586.0,"gdp":215560000000,"med":9,"mil":15410000000,"life":82.5,"t":2},{"n":"Republic of the Congo","ioc":"CGO","iso":"CG","c":"Africa","pop":6484437,"area":342000.0,"gdp":16310000000,"med":0,"mil":204920000,"life":66.0,"t":0},{"n":"Romania","ioc":"ROU","iso":"RO","c":"Europe","pop":19042237,"area":238391.0,"gdp":431700000000,"med":318,"mil":9730000000,"life":76.5,"t":2},{"n":"Russia","ioc":"RUS","iso":"RU","c":"Europe","pop":143513328,"area":17098242.0,"gdp":2560000000000,"med":539,"mil":190420000000,"life":73.4,"t":3},{"n":"Rwanda","ioc":"RWA","iso":"RW","c":"Africa","pop":14569341,"area":26338.0,"gdp":16370000000,"med":0,"mil":191190000,"life":68.0,"t":1},{"n":"Saint Kitts and Nevis","ioc":"SKN","iso":"KN","c":"Americas","pop":46922,"area":261.0,"gdp":1170000000,"med":0,"mil":0,"life":72.3,"t":0},{"n":"Saint Lucia","ioc":"LCA","iso":"LC","c":"Americas","pop":180149,"area":616.0,"gdp":2660000000,"med":2,"mil":0,"life":72.8,"t":0},{"n":"Saint Vincent and the Grenadines","ioc":"VIN","iso":"VC","c":"Americas","pop":99924,"area":389.0,"gdp":1200000000,"med":0,"mil":0,"life":71.4,"t":0},{"n":"Samoa","ioc":"SAM","iso":"WS","c":"Oceania","pop":219306,"area":2842.0,"gdp":1290000000,"med":1,"mil":0,"life":71.8,"t":0},{"n":"San Marino","ioc":"SMR","iso":"SM","c":"Europe","pop":34109,"area":61.0,"gdp":2030000000,"med":3,"mil":0,"life":85.8,"t":0},{"n":"Saudi Arabia","ioc":"KSA","iso":"SA","c":"Asia","pop":36973555,"area":2149690.0,"gdp":1270000000000,"med":4,"mil":83180000000,"life":79.0,"t":3},{"n":"Senegal","ioc":"SEN","iso":"SN","c":"Africa","pop":18931966,"area":196722.0,"gdp":42490000000,"med":1,"mil":566870000,"life":68.9,"t":1},{"n":"Serbia","ioc":"SRB","iso":"RS","c":"Europe","pop":6549901,"area":88361.0,"gdp":101550000000,"med":28,"mil":2780000000,"life":76.0,"t":1},{"n":"Seychelles","ioc":"SEY","iso":"SC","c":"Africa","pop":122730,"area":452.0,"gdp":2390000000,"med":0,"mil":28380000,"life":76.3,"t":0},{"n":"Sierra Leone","ioc":"SLE","iso":"SL","c":"Africa","pop":8819794,"area":71740.0,"gdp":7460000000,"med":0,"mil":32180000,"life":62.0,"t":0},{"n":"Singapore","ioc":"SGP","iso":"SG","c":"Asia","pop":6111175,"area":710.0,"gdp":603870000000,"med":6,"mil":17440000000,"life":83.3,"t":2},{"n":"Slovakia","ioc":"SVK","iso":"SK","c":"Europe","pop":5414429,"area":49037.0,"gdp":154530000000,"med":43,"mil":3120000000,"life":78.4,"t":1},{"n":"Slovenia","ioc":"SLO","iso":"SI","c":"Europe","pop":2132979,"area":20273.0,"gdp":80420000000,"med":59,"mil":1220000000,"life":82.3,"t":1},{"n":"Solomon Islands","ioc":"SOL","iso":"SB","c":"Oceania","pop":838645,"area":28896.0,"gdp":1750000000,"med":0,"mil":0,"life":70.7,"t":0},{"n":"Somalia","ioc":"SOM","iso":"SO","c":"Africa","pop":19654739,"area":637657.0,"gdp":13230000000,"med":0,"mil":199470000,"life":59.0,"t":1},{"n":"South Africa","ioc":"RSA","iso":"ZA","c":"Africa","pop":64747319,"area":1221037.0,"gdp":449660000000,"med":95,"mil":3170000000,"life":66.3,"t":2},{"n":"South Korea","ioc":"KOR","iso":"KR","c":"Asia","pop":51684564,"area":100210.0,"gdp":1880000000000,"med":409,"mil":47770000000,"life":83.6,"t":3},{"n":"South Sudan","ioc":"SSD","iso":"SS","c":"Africa","pop":12188788,"area":619745.0,"gdp":12000000000,"med":0,"mil":178420000,"life":57.7,"t":1},{"n":"Spain","ioc":"ESP","iso":"ES","c":"Europe","pop":49359198,"area":505992.0,"gdp":1910000000000,"med":195,"mil":40210000000,"life":83.9,"t":3},{"n":"Sri Lanka","ioc":"SRI","iso":"LK","c":"Asia","pop":21756000,"area":65610.0,"gdp":108830000000,"med":2,"mil":1390000000,"life":77.7,"t":1},{"n":"Sudan","ioc":"SUD","iso":"SD","c":"Africa","pop":51662147,"area":1886068.0,"gdp":60160000000,"med":1,"mil":369440000,"life":66.5,"t":2},{"n":"Suriname","ioc":"SUR","iso":"SR","c":"Americas","pop":639850,"area":163820.0,"gdp":4750000000,"med":2,"mil":0,"life":73.8,"t":0},{"n":"Sweden","ioc":"SWE","iso":"SE","c":"Europe","pop":10596620,"area":450295.0,"gdp":676540000000,"med":709,"mil":16470000000,"life":84.1,"t":2},{"n":"Switzerland","ioc":"SUI","iso":"CH","c":"Europe","pop":9087659,"area":41284.0,"gdp":1040000000000,"med":403,"mil":7590000000,"life":84.4,"t":3},{"n":"Syria","ioc":"SYR","iso":"SY","c":"Asia","pop":25731836,"area":185180.0,"gdp":23740000000,"med":4,"mil":2490000000,"life":72.6,"t":1},{"n":"São Tomé and Príncipe","ioc":"STP","iso":"ST","c":"Africa","pop":240254,"area":964.0,"gdp":971560000,"med":0,"mil":0,"life":69.9,"t":0},{"n":"Tajikistan","ioc":"TJK","iso":"TJ","c":"Asia","pop":10786734,"area":143100.0,"gdp":17660000000,"med":7,"mil":246930000,"life":71.9,"t":1},{"n":"Tanzania","ioc":"TAN","iso":"TZ","c":"Africa","pop":70545865,"area":945087.0,"gdp":95900000000,"med":2,"mil":1030000000,"life":67.2,"t":2},{"n":"Thailand","ioc":"THA","iso":"TH","c":"Asia","pop":71619863,"area":513120.0,"gdp":576950000000,"med":41,"mil":5980000000,"life":76.6,"t":2},{"n":"The Gambia","ioc":"GAM","iso":"GM","c":"Africa","pop":2822093,"area":10689.0,"gdp":2800000000,"med":0,"mil":14740000,"life":66.1,"t":0},{"n":"Timor-Leste","ioc":"TLS","iso":"TL","c":"Asia","pop":1418517,"area":14874.0,"gdp":2000000000,"med":0,"mil":47920000,"life":67.9,"t":0},{"n":"Togo","ioc":"TOG","iso":"TG","c":"Africa","pop":8591626,"area":56785.0,"gdp":11890000000,"med":1,"mil":204950000,"life":62.9,"t":0},{"n":"Tonga","ioc":"TGA","iso":"TO","c":"Oceania","pop":103742,"area":747.0,"gdp":683970000,"med":1,"mil":0,"life":73.1,"t":0},{"n":"Trinidad and Tobago","ioc":"TTO","iso":"TT","c":"Americas","pop":1367764,"area":5130.0,"gdp":25930000000,"med":19,"mil":229900000,"life":73.6,"t":0},{"n":"Tunisia","ioc":"TUN","iso":"TN","c":"Africa","pop":12348573,"area":163610.0,"gdp":57280000000,"med":18,"mil":1480000000,"life":76.7,"t":1},{"n":"Turkey","ioc":"TUR","iso":"TR","c":"Asia","pop":85878556,"area":783562.0,"gdp":1600000000000,"med":111,"mil":29990000000,"life":77.4,"t":3},{"n":"Turkmenistan","ioc":"TKM","iso":"TM","c":"Asia","pop":7618847,"area":488100.0,"gdp":49830000000,"med":1,"mil":111920000,"life":70.2,"t":1},{"n":"Tuvalu","ioc":"TUV","iso":"TV","c":"Oceania","pop":9492,"area":26.0,"gdp":70230000,"med":0,"mil":0,"life":67.3,"t":0},{"n":"Uganda","ioc":"UGA","iso":"UG","c":"Africa","pop":51384894,"area":241550.0,"gdp":61990000000,"med":13,"mil":1300000000,"life":68.5,"t":2},{"n":"Ukraine","ioc":"UKR","iso":"UA","c":"Europe","pop":38980376,"area":603500.0,"gdp":214230000000,"med":160,"mil":84110000000,"life":74.7,"t":2},{"n":"United Arab Emirates","ioc":"UAE","iso":"AE","c":"Asia","pop":11513149,"area":83600.0,"gdp":614400000000,"med":2,"mil":22760000000,"life":83.1,"t":2},{"n":"United States","ioc":"USA","iso":"US","c":"Americas","pop":341784857,"area":9372610.0,"gdp":30770000000000,"med":3137,"mil":954390000000,"life":78.9,"t":3},{"n":"Uruguay","ioc":"URU","iso":"UY","c":"Americas","pop":3384688,"area":181034.0,"gdp":85350000000,"med":10,"mil":1950000000,"life":78.3,"t":1},{"n":"Uzbekistan","ioc":"UZB","iso":"UZ","c":"Asia","pop":37053428,"area":447400.0,"gdp":169070000000,"med":50,"mil":1440000000,"life":72.5,"t":1},{"n":"Vanuatu","ioc":"VAN","iso":"VU","c":"Oceania","pop":335169,"area":12189.0,"gdp":1340000000,"med":0,"mil":0,"life":71.7,"t":0},{"n":"Venezuela","ioc":"VEN","iso":"VE","c":"Americas","pop":28516896,"area":916445.0,"gdp":99660000000,"med":19,"mil":2130000000,"life":72.7,"t":1},{"n":"Vietnam","ioc":"VIE","iso":"VN","c":"Asia","pop":101598527,"area":331212.0,"gdp":514700000000,"med":5,"mil":10490000000,"life":74.7,"t":2},{"n":"Virgin Islands","ioc":"ISV","iso":"VI","c":"Americas","pop":103792,"area":347.0,"gdp":4670000000,"med":1,"mil":0,"life":80.8,"t":0},{"n":"Yemen","ioc":"YEM","iso":"YE","c":"Asia","pop":41773878,"area":527968.0,"gdp":21610000000,"med":0,"mil":1710000000,"life":69.4,"t":1},{"n":"Zambia","ioc":"ZAM","iso":"ZM","c":"Africa","pop":21913874,"area":752612.0,"gdp":31280000000,"med":3,"mil":405860000,"life":66.5,"t":1},{"n":"Zimbabwe","ioc":"ZIM","iso":"ZW","c":"Africa","pop":16950795,"area":390757.0,"gdp":48760000000,"med":8,"mil":159640000,"life":63.1,"t":1}];
+
+const TIER_NAMES = ['BRONZE', 'SILVER', 'GOLD', 'LEGENDARY'];
+const STAT_META = [
+  { key: 'pop',  label: 'Population',    short: 'POP',  icon: '👥' },
+  { key: 'gdp',  label: 'Nominal GDP',   short: 'GDP',  icon: '💰' },
+  { key: 'area', label: 'Total Area',    short: 'AREA', icon: '🗺️' },
+  { key: 'med',  label: 'Olympic Medals',short: 'OLY',  icon: '🏅' },
+  { key: 'mil',  label: 'Military ($)',  short: 'MIL',  icon: '🛡️' },
+  { key: 'life', label: 'Life Expect.',  short: 'LIFE', icon: '❤️' }
+];
+const BOSSES = [
+  { name: 'Regional Boss',    rounds: 5, minTier: 0, maxTier: 1, reward: 300 },
+  { name: 'Continental Boss', rounds: 5, minTier: 1, maxTier: 2, reward: 750 },
+  { name: 'World Champion',   rounds: 7, minTier: 2, maxTier: 3, reward: 2000 }
+];
+const STARTER_IOCS = ['PAK','USA','JPN','BRA','GBR','EGY','AUS','FRA'];
+
+// =========================================================================
+// STATE & STORAGE (Sandbox-Safe try/catch)
+// =========================================================================
+const STORE_KEY = 'world_clash_3d_v1';
+let state = {
+  coins: 500,
+  totalCoinsEarned: 500,
+  wins: 0,
+  losses: 0,
+  draws: 0,
+  matchesPlayed: 0,
+  bestStreak: 0,
+  currentStreak: 0,
+  bossCleared: 0, // 0, 1, 2, 3
+  unlocked: [...STARTER_IOCS],
+  sound: true,
+  haptics: true
+};
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      state = { ...state, ...parsed };
+      if (!Array.isArray(state.unlocked) || state.unlocked.length === 0) {
+        state.unlocked = [...STARTER_IOCS];
+      }
+    }
+  } catch (e) {}
+}
+function saveState() {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {}
+}
+loadState();
+
+// =========================================================================
+// OFFLINE WEB AUDIO API SYNTHESIZER (Zero external audio files)
+// =========================================================================
+const AudioEngine = (() => {
+  let ctx = null;
+  function ensure() {
+    if (!state.sound) return null;
+    if (!ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) ctx = new AC();
+    }
+    if (ctx && ctx.state === 'suspended') {
+      ctx.resume().catch(() => {});
+    }
+    return ctx;
+  }
+  function tone(freq, dur, type = 'triangle', vol = 0.14, delay = 0, slideTo = null) {
+    const c = ensure();
+    if (!c) return;
+    const now = c.currentTime + delay;
+    const osc = c.createOscillator();
+    const g = c.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + dur);
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.exponentialRampToValueAtTime(vol, now + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+    osc.connect(g);
+    g.connect(c.destination);
+    osc.start(now);
+    osc.stop(now + dur + 0.02);
+  }
+  function noise(dur = 0.14, vol = 0.09, filterFreq = 1200) {
+    const c = ensure();
+    if (!c) return;
+    const bufSize = Math.floor(c.sampleRate * dur);
+    const buf = c.createBuffer(1, bufSize, c.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < bufSize; i++) data[i] = Math.random() * 2 - 1;
+    const src = c.createBufferSource();
+    src.buffer = buf;
+    const flt = c.createBiquadFilter();
+    flt.type = 'bandpass';
+    flt.frequency.setValueAtTime(filterFreq, c.currentTime);
+    flt.frequency.exponentialRampToValueAtTime(filterFreq * 2.2, c.currentTime + dur);
+    const g = c.createGain();
+    g.gain.setValueAtTime(vol, c.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + dur);
+    src.connect(flt);
+    flt.connect(g);
+    g.connect(c.destination);
+    src.start();
+  }
+  return {
+    click() { tone(520, 0.045, 'triangle', 0.12, 0, 260); },
+    whoosh() { noise(0.16, 0.11, 900); },
+    coin() {
+      tone(1318, 0.09, 'sine', 0.11, 0);
+      tone(1760, 0.16, 'sine', 0.12, 0.06);
+    },
+    win(streak = 1) {
+      const boost = Math.min(streak - 1, 8) * 55;
+      tone(440 + boost, 0.11, 'triangle', 0.14, 0);
+      tone(554 + boost, 0.12, 'triangle', 0.14, 0.07);
+      tone(659 + boost, 0.22, 'sine', 0.16, 0.14);
+    },
+    loss() {
+      tone(145, 0.22, 'sawtooth', 0.16, 0, 58);
+      tone(92, 0.26, 'sine', 0.18, 0.02, 46);
+    },
+    draw() {
+      tone(392, 0.1, 'triangle', 0.1, 0);
+      tone(392, 0.12, 'triangle', 0.1, 0.11);
+    },
+    legendary() {
+      // Dramatic war-drum hit + brassy fifth horn
+      tone(110, 0.28, 'sine', 0.24, 0, 48);
+      tone(220, 0.36, 'sawtooth', 0.1, 0.04);
+      tone(330, 0.42, 'sawtooth', 0.1, 0.09);
+      tone(440, 0.5, 'triangle', 0.13, 0.16);
+    },
+    victory() {
+      [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.24, 'triangle', 0.15, i * 0.09));
+    }
+  };
+})();
+
+function vibrate(pattern) {
+  if (!state.haptics) return;
+  try { if (navigator.vibrate) navigator.vibrate(pattern); } catch (e) {}
+}
+
+// =========================================================================
+// FORMATTERS & HELPERS
+// =========================================================================
+function isoToFlag(iso) {
+  if (!iso || iso.length !== 2) return '🏳️';
+  const code = iso.toUpperCase();
+  return String.fromCodePoint(...[...code].map(c => 0x1F1E6 + c.charCodeAt(0) - 65));
+}
+
+function fmtStat(key, val) {
+  if (val === null || val === undefined) return '0';
+  if (key === 'pop') {
+    if (val >= 1e9) return (val / 1e9).toFixed(2) + 'B';
+    if (val >= 1e6) return (val / 1e6).toFixed(1) + 'M';
+    if (val >= 1e3) return (val / 1e3).toFixed(1) + 'K';
+    return String(val);
+  }
+  if (key === 'gdp' || key === 'mil') {
+    if (val <= 0) return '$0';
+    if (val >= 1e12) return '$' + (val / 1e12).toFixed(2) + 'T';
+    if (val >= 1e9)  return '$' + (val / 1e9).toFixed(1) + 'B';
+    if (val >= 1e6)  return '$' + (val / 1e6).toFixed(1) + 'M';
+    if (val >= 1e3)  return '$' + (val / 1e3).toFixed(0) + 'K';
+    return '$' + val;
+  }
+  if (key === 'area') {
+    if (val >= 1e6) return (val / 1e6).toFixed(2) + 'M km²';
+    if (val >= 1e4) return (val / 1e3).toFixed(1) + 'K km²';
+    return Math.round(val).toLocaleString() + ' km²';
+  }
+  if (key === 'med') return Math.round(val).toLocaleString();
+  if (key === 'life') return Number(val).toFixed(1) + ' yrs';
+  return String(val);
+}
+
+function statGaugePct(key, val) {
+  if (!val || val <= 0) return 4;
+  if (key === 'pop')  return Math.min(100, Math.max(8, (Math.log10(val + 1) / Math.log10(1.5e9)) * 100));
+  if (key === 'gdp')  return Math.min(100, Math.max(8, (Math.log10(val + 1) / Math.log10(3.1e13)) * 100));
+  if (key === 'area') return Math.min(100, Math.max(8, (Math.log10(val + 1) / Math.log10(1.75e7)) * 100));
+  if (key === 'med')  return Math.min(100, Math.max(6, (Math.log10(val + 1) / Math.log10(3100)) * 100));
+  if (key === 'mil')  return Math.min(100, Math.max(8, (Math.log10(val + 1) / Math.log10(1e12)) * 100));
+  if (key === 'life') return Math.min(100, Math.max(8, ((val - 50) / 38) * 100));
+  return 50;
+}
+
+function nameSizeClass(name) {
+  if (name.length > 23) return 'len-long';
+  if (name.length > 15) return 'len-med';
+  return '';
+}
+
+function animateNumber(el, from, to, duration = 480, prefix = '') {
+  const start = performance.now();
+  function tick(now) {
+    const p = Math.min(1, (now - start) / duration);
+    const eased = 1 - Math.pow(1 - p, 3);
+    const cur = Math.round(from + (to - from) * eased);
+    el.textContent = prefix + cur.toLocaleString();
+    if (p < 1) requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+}
+
+let toastTimer = null;
+function showToast(msg) {
+  const el = document.getElementById('toastBanner');
+  el.textContent = msg;
+  el.classList.add('show');
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+function spawnFloatPop(text, colorClass = 'gold', offsetY = 0) {
+  const div = document.createElement('div');
+  div.className = 'float-pop ' + colorClass;
+  div.textContent = text;
+  if (offsetY) div.style.top = `calc(44% + ${offsetY}px)`;
+  document.body.appendChild(div);
+  setTimeout(() => div.remove(), 1100);
+}
+
+function triggerShake() {
+  const app = document.getElementById('app');
+  app.classList.remove('shake');
+  void app.offsetWidth;
+  app.classList.add('shake');
+}
+
+// =========================================================================
+// CONFETTI / GOLD-SPARK PARTICLE ENGINE
+// =========================================================================
+const Confetti = (() => {
+  const canvas = document.getElementById('confettiCanvas');
+  const ctx = canvas.getContext('2d');
+  let particles = [];
+  let rafId = null;
+
+  function resize() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  function burst(count = 75) {
+    const colors = ['#F5B82E', '#FFE082', '#10B981', '#F97316', '#FFFFFF'];
+    for (let i = 0; i < count; i++) {
+      const angle = (Math.random() * Math.PI * 2);
+      const speed = 3 + Math.random() * 7.5;
+      particles.push({
+        x: canvas.width * (0.25 + Math.random() * 0.5),
+        y: canvas.height * 0.38,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - 4.5,
+        size: 4 + Math.random() * 6,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        rot: Math.random() * 360,
+        vrot: (Math.random() - 0.5) * 14,
+        life: 1
+      });
+    }
+    if (!rafId) loop();
+  }
+
+  function loop() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += 0.22;
+      p.rot += p.vrot;
+      p.life -= 0.015;
+      if (p.life <= 0) {
+        particles.splice(i, 1);
+        continue;
+      }
+      ctx.save();
+      ctx.globalAlpha = p.life;
+      ctx.translate(p.x, p.y);
+      ctx.rotate((p.rot * Math.PI) / 180);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.65);
+      ctx.restore();
+    }
+    if (particles.length > 0) {
+      rafId = requestAnimationFrame(loop);
+    } else {
+      rafId = null;
+    }
+  }
+  return { burst };
+})();
+
+// =========================================================================
+// NAVIGATION & UI REFRESH
+// =========================================================================
+let selectedMode = 'quick';
+let activeTab = 'Lobby';
+let vaultContinent = 'All';
+let vaultQuery = '';
+
+function switchTab(tabName) {
+  AudioEngine.click();
+  activeTab = tabName;
+  document.body.classList.remove('in-battle');
+  document.getElementById('feverGlow').className = '';
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById('view' + tabName).classList.add('active');
+  document.querySelectorAll('.dock-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.tab === tabName);
+  });
+  refreshMetaUI();
+  if (tabName === 'Vault') renderVault();
+  if (tabName === 'Ranks') renderRanks();
+}
+
+function refreshMetaUI(prevCoins = null) {
+  const coinEls = [
+    document.getElementById('lobbyCoins'),
+    document.getElementById('vaultCoins'),
+    document.getElementById('ranksCoins')
+  ];
+  coinEls.forEach(el => {
+    if (prevCoins !== null && prevCoins !== state.coins) {
+      animateNumber(el, prevCoins, state.coins, 520);
+    } else {
+      el.textContent = state.coins.toLocaleString();
+    }
+  });
+  document.getElementById('lobbyStreak').textContent = state.bestStreak;
+  const nextBossIdx = Math.min(state.bossCleared, 2);
+  const bossLabel = state.bossCleared >= 3 ? 'All Bosses Cleared 👑' : 'Next Boss: ' + BOSSES[nextBossIdx].name;
+  document.getElementById('lobbyHeroMeta').textContent = `${state.unlocked.length} / ${COUNTRIES.length} cards unlocked • ${bossLabel}`;
+  document.getElementById('ladderTierBadge').textContent = state.bossCleared >= 3 ? 'CHAMPION' : `BOSS ${nextBossIdx + 1}/3`;
+  document.getElementById('ladderRewardText').textContent = `🪙 Next Reward: +${BOSSES[nextBossIdx].reward.toLocaleString()} Coins`;
+}
+
+// =========================================================================
+// CARD VAULT RENDERING & INSPECTOR
+// =========================================================================
+function renderVault() {
+  const unlockedSet = new Set(state.unlocked);
+  const pct = Math.round((state.unlocked.length / COUNTRIES.length) * 100);
+  document.getElementById('vaultCountText').textContent = `${state.unlocked.length} / ${COUNTRIES.length} (${pct}%)`;
+  document.getElementById('vaultProgressFill').style.width = pct + '%';
+
+  const q = vaultQuery.trim().toLowerCase();
+  const filtered = COUNTRIES.filter(c => {
+    if (vaultContinent !== 'All' && c.c !== vaultContinent) return false;
+    if (q && !c.n.toLowerCase().includes(q) && !c.ioc.toLowerCase().includes(q)) return false;
+    return true;
+  }).sort((a, b) => {
+    const ua = unlockedSet.has(a.ioc) ? 1 : 0;
+    const ub = unlockedSet.has(b.ioc) ? 1 : 0;
+    if (ua !== ub) return ub - ua;
+    if (b.t !== a.t) return b.t - a.t;
+    return a.n.localeCompare(b.n);
+  });
+
+  const grid = document.getElementById('vaultGrid');
+  if (filtered.length === 0) {
+    grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;color:var(--text-muted);padding:28px 10px;font-size:0.85rem;">No nations match your filter.</div>';
+    return;
+  }
+
+  grid.innerHTML = filtered.map(c => {
+    const isUnlocked = unlockedSet.has(c.ioc);
+    if (!isUnlocked) {
+      return `<div class="v-card locked">
+        <div class="v-flag">${isoToFlag(c.iso)}</div>
+        <div class="v-name">🔒 ${c.n}</div>
+        <div class="v-sub">${c.c} • ${TIER_NAMES[c.t]}</div>
+      </div>`;
+    }
+    return `<div class="v-card card-shell tier-${c.t}" data-ioc="${c.ioc}">
+      <div class="v-flag">${isoToFlag(c.iso)}</div>
+      <div class="v-name">${c.n}</div>
+      <div class="v-sub">${c.c} • ${TIER_NAMES[c.t]}</div>
+    </div>`;
+  }).join('');
+}
+
+function openInspector(ioc) {
+  const c = COUNTRIES.find(x => x.ioc === ioc);
+  if (!c) return;
+  AudioEngine.click();
+  if (c.t === 3) AudioEngine.legendary();
+  const body = document.getElementById('inspectBody');
+  body.innerHTML = `
+    <div class="card-shell player-card tier-${c.t}">
+      <div class="card-hdr">
+        <div class="flag-medallion">
+          <span class="flag-emoji">${isoToFlag(c.iso)}</span>
+          <span class="flag-ioc">${c.ioc}</span>
+        </div>
+        <div class="card-ident">
+          <div class="card-name ${nameSizeClass(c.n)}">${c.n}</div>
+          <div class="card-badges">
+            <span class="badge-chip">${c.c}</span>
+            <span class="badge-chip tier-badge-${c.t}">${TIER_NAMES[c.t]}</span>
+          </div>
+        </div>
+      </div>
+      <div class="stat-grid">
+        ${STAT_META.map(s => `
+          <div class="stat-btn" style="cursor:default">
+            <div class="stat-top"><span class="s-lbl">${s.label}</span><span class="s-ico">${s.icon}</span></div>
+            <div class="s-val">${fmtStat(s.key, c[s.key])}</div>
+            <div class="s-bar-track"><div class="s-bar-fill" style="width:${statGaugePct(s.key, c[s.key])}%"></div></div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `;
+  document.getElementById('inspectModal').classList.add('open');
+}
+
+// =========================================================================
+// RANKS & STATS RENDERING
+// =========================================================================
+function renderRanks() {
+  const total = state.wins + state.losses + state.draws;
+  const winRate = total > 0 ? Math.round((state.wins / total) * 100) : 0;
+  document.getElementById('statWinRate').textContent = winRate + '%';
+  document.getElementById('statWins').textContent = state.wins.toLocaleString();
+  document.getElementById('statBestStreak').textContent = state.bestStreak.toLocaleString();
+  document.getElementById('statTotalCoins').textContent = state.totalCoinsEarned.toLocaleString();
+
+  const ranks = [
+    { min: 0,  title: 'Street Rookie',   ico: '🥉' },
+    { min: 3,  title: 'Bronze Shark',    ico: '🦈' },
+    { min: 8,  title: 'Silver Tactician',ico: '🥈' },
+    { min: 18, title: 'Gold High-Roller',ico: '🥇' },
+    { min: 35, title: 'Platinum Baron',  ico: '💎' },
+    { min: 60, title: 'World Legend',    ico: '👑' }
+  ];
+  let rIdx = 0;
+  for (let i = 0; i < ranks.length; i++) {
+    if (state.wins >= ranks[i].min) rIdx = i;
+  }
+  const curRank = ranks[rIdx];
+  const nextRank = ranks[rIdx + 1];
+  const rPct = nextRank ? Math.min(100, Math.round(((state.wins - curRank.min) / (nextRank.min - curRank.min)) * 100)) : 100;
+  document.getElementById('rankEmblem').textContent = curRank.ico;
+  document.getElementById('rankTitle').textContent = curRank.title;
+  document.getElementById('rankProgressFill').style.width = Math.max(8, rPct) + '%';
+
+  for (let i = 0; i < 3; i++) {
+    const tile = document.getElementById('bossTile' + i);
+    const st = document.getElementById('bossSt' + i);
+    if (state.bossCleared > i) {
+      tile.classList.add('cleared');
+      st.textContent = 'DEFEATED ✓';
+    } else if (state.bossCleared === i) {
+      tile.classList.remove('cleared');
+      st.textContent = 'READY';
+    } else {
+      tile.classList.remove('cleared');
+      st.textContent = 'LOCKED';
+    }
+  }
+
+  const unlockedSet = new Set(state.unlocked);
+  const tb = document.getElementById('tierBreakdown');
+  tb.innerHTML = [3, 2, 1, 0].map(t => {
+    const allT = COUNTRIES.filter(c => c.t === t);
+    const gotT = allT.filter(c => unlockedSet.has(c.ioc)).length;
+    return `<div class="tb-row">
+      <span class="badge-chip tier-badge-${t}">${TIER_NAMES[t]}</span>
+      <span>${gotT} / ${allT.length}</span>
+    </div>`;
+  }).join('');
+}
+
+// =========================================================================
+// BATTLE ENGINE (ALL 4 MODES + 1.1s FAST AUTO-FLOW)
+// =========================================================================
+let match = null;
+let autoFlowTimer = null;
+
+function pickRandomCountry(minTier = 0, maxTier = 3, excludeIoc = null) {
+  const pool = COUNTRIES.filter(c => c.t >= minTier && c.t <= maxTier && c.ioc !== excludeIoc);
+  return pool[Math.floor(Math.random() * pool.length)] || COUNTRIES[0];
+}
+
+function getFeverMultiplier(streak) {
+  if (streak >= 10) return 5;
+  if (streak >= 6) return 3;
+  if (streak >= 3) return 2;
+  return 1;
+}
+
+function updateFeverEdge(streak) {
+  const glow = document.getElementById('feverGlow');
+  glow.className = '';
+  if (match && match.mode === 'fever') {
+    if (streak >= 10) glow.classList.add('fever-5x');
+    else if (streak >= 6) glow.classList.add('fever-3x');
+    else if (streak >= 3) glow.classList.add('fever-2x');
+  }
+}
+
+function startBattle(mode) {
+  AudioEngine.click();
+  if (autoFlowTimer) clearTimeout(autoFlowTimer);
+  const bossIdx = Math.min(state.bossCleared, 2);
+  const boss = BOSSES[bossIdx];
+
+  match = {
+    mode,
+    bossIdx,
+    boss,
+    round: 1,
+    totalRounds: mode === 'fever' ? 999 : (mode === 'ladder' ? boss.rounds : 5),
+    p1Score: 0,
+    p2Score: 0,
+    streak: 0,
+    coinsWon: 0,
+    newUnlocks: [],
+    turnPlayer: 1, // used in passplay (1 or 2)
+    locked: false,
+    p1Card: null,
+    p2Card: null
+  };
+
+  document.body.classList.add('in-battle');
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById('viewBattle').classList.add('active');
+
+  document.getElementById('hudP1Label').textContent = mode === 'passplay' ? 'P1' : 'YOU';
+  document.getElementById('hudP2Label').textContent = mode === 'passplay' ? 'P2' : (mode === 'ladder' ? 'BOSS' : 'AI');
+  document.getElementById('hudP1Score').textContent = '0';
+  document.getElementById('hudP2Score').textContent = '0';
+  document.getElementById('oppBackTitle').textContent =
+    mode === 'passplay' ? 'OPPONENT CARD' : (mode === 'ladder' ? boss.name.toUpperCase() : 'AI OPPONENT');
+
+  dealRound();
+}
+
+function dealRound() {
+  if (!match) return;
+  match.locked = false;
+  AudioEngine.whoosh();
+
+  // Deal cards based on mode
+  if (match.mode === 'ladder') {
+    match.p1Card = pickRandomCountry(0, 3);
+    match.p2Card = pickRandomCountry(match.boss.minTier, match.boss.maxTier, match.p1Card.ioc);
+  } else {
+    match.p1Card = pickRandomCountry(0, 3);
+    match.p2Card = pickRandomCountry(0, 3, match.p1Card.ioc);
+  }
+
+  // Update HUD
+  const rText = match.mode === 'fever' ? `STREAK ${match.streak}` : `RD ${match.round}/${match.totalRounds}`;
+  document.getElementById('hudRound').textContent = rText;
+  const mult = match.mode === 'fever' ? getFeverMultiplier(match.streak) : 1;
+  document.getElementById('hudMult').textContent = mult > 1 ? `${mult}x 🔥` : '1x';
+  updateFeverEdge(match.streak);
+
+  // Reset Opponent Card Face-Down
+  const flipEl = document.getElementById('oppFlipCard');
+  flipEl.classList.remove('flipped');
+
+  const vsPill = document.getElementById('vsPill');
+  vsPill.className = 'vs-pill';
+
+  // Determine which card is shown to the active picker
+  const activeCard = (match.mode === 'passplay' && match.turnPlayer === 2) ? match.p2Card : match.p1Card;
+  const hiddenCard = (match.mode === 'passplay' && match.turnPlayer === 2) ? match.p1Card : match.p2Card;
+
+  if (match.mode === 'passplay') {
+    vsPill.textContent = `PLAYER ${match.turnPlayer} • PICK STAT`;
+    const pTag = document.getElementById('pTurnTag');
+    pTag.style.display = 'inline-block';
+    pTag.textContent = `P${match.turnPlayer} TURN`;
+  } else {
+    vsPill.textContent = 'VS • CHOOSE STAT';
+    document.getElementById('pTurnTag').style.display = 'none';
+  }
+
+  renderPlayerCard(activeCard);
+  renderOpponentFront(hiddenCard, null, null);
+
+  if (activeCard.t === 3) {
+    AudioEngine.legendary();
+    showToast(`🌟 LEGENDARY PULL: ${activeCard.n}!`);
+    vibrate([25, 35, 45]);
+  }
+}
+
+function renderPlayerCard(card) {
+  const cardEl = document.getElementById('playerCard');
+  cardEl.className = `card-shell player-card tier-${card.t}`;
+  document.getElementById('pFlag').textContent = isoToFlag(card.iso);
+  document.getElementById('pIoc').textContent = card.ioc;
+  const nameEl = document.getElementById('pName');
+  nameEl.textContent = card.n;
+  nameEl.className = 'card-name ' + nameSizeClass(card.n);
+  document.getElementById('pCont').textContent = card.c;
+  const tierEl = document.getElementById('pTier');
+  tierEl.textContent = TIER_NAMES[card.t];
+  tierEl.className = `badge-chip tier-badge-${card.t}`;
+
+  const grid = document.getElementById('playerStatGrid');
+  grid.innerHTML = STAT_META.map(s => `
+    <button class="stat-btn" data-stat="${s.key}">
+      <div class="stat-top">
+        <span class="s-lbl">${s.label}</span>
+        <span class="s-ico">${s.icon}</span>
+      </div>
+      <div class="s-val">${fmtStat(s.key, card[s.key])}</div>
+      <div class="s-bar-track">
+        <div class="s-bar-fill" style="width:${statGaugePct(s.key, card[s.key])}%"></div>
+      </div>
+    </button>
+  `).join('');
+}
+
+function renderOpponentFront(card, clashedStat, oppOutcome) {
+  const el = document.getElementById('oppFrontCard');
+  el.className = `flip-face flip-front card-shell tier-${card.t}`;
+  document.getElementById('oppFlag').textContent = isoToFlag(card.iso);
+  document.getElementById('oppIoc').textContent = card.ioc;
+  const nameEl = document.getElementById('oppName');
+  nameEl.textContent = card.n;
+  nameEl.className = 'card-name ' + nameSizeClass(card.n);
+  document.getElementById('oppCont').textContent = card.c;
+  const tierEl = document.getElementById('oppTier');
+  tierEl.textContent = TIER_NAMES[card.t];
+  tierEl.className = `badge-chip tier-badge-${card.t}`;
+
+  document.getElementById('oppMiniStats').innerHTML = STAT_META.map(s => {
+    let cls = '';
+    if (clashedStat === s.key) cls = oppOutcome;
+    return `<div class="opp-mini-cell ${cls}">
+      <div class="opp-mini-lbl">${s.short}</div>
+      <div class="opp-mini-val">${fmtStat(s.key, card[s.key])}</div>
+    </div>`;
+  }).join('');
+}
+
+function handleStatPick(statKey) {
+  if (!match || match.locked) return;
+  match.locked = true;
+  AudioEngine.click();
+  AudioEngine.whoosh();
+
+  const isP2Picker = (match.mode === 'passplay' && match.turnPlayer === 2);
+  const activeCard = isP2Picker ? match.p2Card : match.p1Card;
+  const oppCard = isP2Picker ? match.p1Card : match.p2Card;
+
+  const myVal = activeCard[statKey];
+  const oppVal = oppCard[statKey];
+
+  let outcome = 'draw';
+  if (myVal > oppVal) outcome = 'win';
+  else if (myVal < oppVal) outcome = 'lose';
+
+  // Reveal opponent card with 3D rotateY(180deg) flip
+  const oppOutcome = outcome === 'win' ? 'lose' : (outcome === 'lose' ? 'win' : 'draw');
+  renderOpponentFront(oppCard, statKey, oppOutcome);
+  const flipCard = document.getElementById('oppFlipCard');
+  flipCard.classList.add('flipped');
+
+  // Highlight tapped button & disable all stat buttons
+  document.querySelectorAll('#playerStatGrid .stat-btn').forEach(btn => {
+    btn.disabled = true;
+    if (btn.dataset.stat === statKey) {
+      btn.classList.add('picked-' + outcome);
+    }
+  });
+
+  // Dramatic slam
+  const pCardEl = document.getElementById('playerCard');
+  pCardEl.classList.remove('clash-slam');
+  void pCardEl.offsetWidth;
+  pCardEl.classList.add('clash-slam');
+
+  // Compute score & coins
+  const vsPill = document.getElementById('vsPill');
+  const prevP1 = match.p1Score;
+  const prevP2 = match.p2Score;
+
+  if (outcome === 'win') {
+    if (isP2Picker) match.p2Score++;
+    else match.p1Score++;
+    match.streak++;
+    if (match.streak > state.bestStreak && match.mode !== 'passplay') {
+      state.bestStreak = match.streak;
+    }
+
+    const mult = match.mode === 'fever' ? getFeverMultiplier(match.streak) : 1;
+    const roundCoins = match.mode === 'passplay' ? 0 : Math.round((40 + oppCard.t * 20) * mult);
+    match.coinsWon += roundCoins;
+
+    const hugeWin = (oppVal === 0 && myVal > 0) || (oppVal > 0 && myVal / oppVal >= 2.2) || activeCard.t === 3;
+    vsPill.className = 'vs-pill win';
+    vsPill.textContent = hugeWin ? 'CRUSHED IT!' : 'ROUND WIN!';
+
+    AudioEngine.win(match.streak);
+    if (roundCoins > 0) {
+      setTimeout(() => AudioEngine.coin(), 110);
+      spawnFloatPop(`+${roundCoins} COINS`, 'gold', -14);
+    }
+    if (hugeWin) {
+      triggerShake();
+      vibrate([30, 20, 40]);
+      spawnFloatPop(mult > 1 ? `CRUSHED IT! ${mult}x` : 'DOMINATED!', 'emerald', 24);
+    } else {
+      vibrate(22);
+    }
+
+    // Unlock opponent card in Card Vault (non-passplay)
+    if (match.mode !== 'passplay' && !state.unlocked.includes(oppCard.ioc)) {
+      state.unlocked.push(oppCard.ioc);
+      match.newUnlocks.push(oppCard.n);
+      showToast(`🔓 UNLOCKED: ${oppCard.n}!`);
+    }
+  } else if (outcome === 'lose') {
+    if (isP2Picker) match.p1Score++;
+    else match.p2Score++;
+    vsPill.className = 'vs-pill lose';
+    vsPill.textContent = 'DEFEATED';
+    AudioEngine.loss();
+    vibrate(55);
+    spawnFloatPop('LOST CLASH', 'crimson', 0);
+  } else {
+    vsPill.className = 'vs-pill draw';
+    vsPill.textContent = 'DRAW!';
+    AudioEngine.draw();
+    vibrate(15);
+  }
+
+  // Rolling score update
+  const p1El = document.getElementById('hudP1Score');
+  const p2El = document.getElementById('hudP2Score');
+  if (match.p1Score !== prevP1) animateNumber(p1El, prevP1, match.p1Score, 280);
+  if (match.p2Score !== prevP2) animateNumber(p2El, prevP2, match.p2Score, 280);
+  updateFeverEdge(match.streak);
+
+  // FAST AUTO-FLOW: 1.1 seconds (1100ms), then auto-deal next card!
+  autoFlowTimer = setTimeout(() => {
+    if (!match) return;
+    // Fever mode ends on a loss
+    if (match.mode === 'fever' && outcome === 'lose') {
+      finishMatch();
+      return;
+    }
+    if (match.mode !== 'fever' && match.round >= match.totalRounds) {
+      finishMatch();
+      return;
+    }
+    match.round++;
+    if (match.mode === 'passplay') {
+      match.turnPlayer = match.turnPlayer === 1 ? 2 : 1;
+      document.getElementById('privacyTitle').textContent = `PASS TO PLAYER ${match.turnPlayer}`;
+      document.getElementById('privacyDesc').textContent = `Round ${match.round} of ${match.totalRounds}. Hand the phone to Player ${match.turnPlayer} so their card stays secret.`;
+      document.getElementById('privacyModal').classList.add('open');
+    } else {
+      dealRound();
+    }
+  }, 1100);
+}
+
+function finishMatch() {
+  if (!match) return;
+  const m = match;
+  const prevCoins = state.coins;
+  let title = 'MATCH COMPLETE';
+  let sub = '';
+  let emoji = '🏆';
+  let bonus = 0;
+
+  if (m.mode === 'passplay') {
+    if (m.p1Score > m.p2Score) { title = 'PLAYER 1 WINS!'; emoji = '🏆'; sub = `Final Score ${m.p1Score} – ${m.p2Score}`; }
+    else if (m.p2Score > m.p1Score) { title = 'PLAYER 2 WINS!'; emoji = '👑'; sub = `Final Score ${m.p1Score} – ${m.p2Score}`; }
+    else { title = 'EPIC DRAW!'; emoji = '🤝'; sub = `Deadlocked at ${m.p1Score} – ${m.p2Score}`; }
+    AudioEngine.victory();
+    Confetti.burst(80);
+  } else if (m.mode === 'fever') {
+    emoji = m.streak >= 3 ? '🔥' : '⚡';
+    title = m.streak >= 6 ? 'FEVER LEGEND!' : (m.streak >= 3 ? 'FEVER RUN!' : 'STREAK ENDED');
+    sub = `You chained ${m.streak} consecutive wins!`;
+    state.matchesPlayed++;
+    if (m.streak > 0) state.wins++; else state.losses++;
+    state.coins += m.coinsWon;
+    state.totalCoinsEarned += m.coinsWon;
+    if (m.streak >= 3) { AudioEngine.victory(); Confetti.burst(90); }
+    else AudioEngine.loss();
+  } else {
+    state.matchesPlayed++;
+    if (m.p1Score > m.p2Score) {
+      state.wins++;
+      bonus = m.mode === 'ladder' ? m.boss.reward : 120;
+      m.coinsWon += bonus;
+      state.coins += m.coinsWon;
+      state.totalCoinsEarned += m.coinsWon;
+      if (m.mode === 'ladder' && state.bossCleared === m.bossIdx) {
+        state.bossCleared = Math.min(3, state.bossCleared + 1);
+      }
+      emoji = m.mode === 'ladder' ? '👑' : '🏆';
+      title = m.mode === 'ladder' ? `${m.boss.name.toUpperCase()} DEFEATED!` : 'VICTORY!';
+      sub = m.newUnlocks.length > 0
+        ? `Unlocked ${m.newUnlocks.length} new card${m.newUnlocks.length > 1 ? 's' : ''} in Vault!`
+        : 'You claimed the full casino pot!';
+      AudioEngine.victory();
+      Confetti.burst(95);
+    } else if (m.p1Score < m.p2Score) {
+      state.losses++;
+      state.coins += m.coinsWon;
+      state.totalCoinsEarned += m.coinsWon;
+      emoji = '💀';
+      title = 'DEFEAT';
+      sub = 'Tight clash — shuffle up and run it back!';
+      AudioEngine.loss();
+    } else {
+      state.draws++;
+      bonus = 50;
+      m.coinsWon += bonus;
+      state.coins += m.coinsWon;
+      state.totalCoinsEarned += m.coinsWon;
+      emoji = '🤝';
+      title = 'DRAW MATCH';
+      sub = 'Split pot awarded (+50 bonus coins)';
+      AudioEngine.draw();
+    }
+  }
+
+  saveState();
+  refreshMetaUI(prevCoins);
+
+  document.getElementById('resEmoji').textContent = emoji;
+  document.getElementById('resTitle').textContent = title;
+  document.getElementById('resSub').textContent = sub;
+  const resCoinsEl = document.getElementById('resCoins');
+  animateNumber(resCoinsEl, 0, m.coinsWon, 600, '+');
+  document.getElementById('resScore').textContent =
+    m.mode === 'fever' ? `${m.streak} Wins` : `${m.p1Score} – ${m.p2Score}`;
+  document.getElementById('resultModal').classList.add('open');
+}
+
+// =========================================================================
+// EVENT LISTENERS (Clean Delegation — Zero Dead Controls)
+// =========================================================================
+document.querySelectorAll('.dock-btn').forEach(btn => {
+  btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+});
+
+const modeCards = Array.from(document.querySelectorAll('.mode-card'));
+const modeNamesMap = { quick: 'QUICK CLASH', ladder: 'CHAMPIONSHIP', fever: 'ENDLESS FEVER', passplay: '2P PASS & PLAY' };
+modeCards.forEach((card, idx) => {
+  card.addEventListener('click', () => {
+    AudioEngine.click();
+    selectedMode = card.dataset.mode;
+    modeCards.forEach(c => c.classList.remove('selected'));
+    card.classList.add('selected');
+    document.getElementById('selectedModeTag').textContent = modeNamesMap[selectedMode];
+    document.querySelectorAll('.c-dot').forEach((d, i) => d.classList.toggle('active', i === idx));
+    card.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+  });
+});
+
+document.getElementById('battleNowBtn').addEventListener('click', () => startBattle(selectedMode));
+
+document.getElementById('playerStatGrid').addEventListener('click', e => {
+  const btn = e.target.closest('.stat-btn');
+  if (!btn || btn.disabled) return;
+  handleStatPick(btn.dataset.stat);
+});
+
+document.getElementById('exitBattleBtn').addEventListener('click', () => {
+  if (autoFlowTimer) clearTimeout(autoFlowTimer);
+  match = null;
+  switchTab('Lobby');
+});
+
+document.getElementById('playAgainBtn').addEventListener('click', () => {
+  document.getElementById('resultModal').classList.remove('open');
+  startBattle(selectedMode);
+});
+
+document.getElementById('backLobbyBtn').addEventListener('click', () => {
+  document.getElementById('resultModal').classList.remove('open');
+  match = null;
+  switchTab('Lobby');
+});
+
+document.getElementById('privacyRevealBtn').addEventListener('click', () => {
+  document.getElementById('privacyModal').classList.remove('open');
+  dealRound();
+});
+
+// Vault Filters & Search & Inspector
+document.getElementById('vaultSearch').addEventListener('input', e => {
+  vaultQuery = e.target.value;
+  renderVault();
+});
+document.getElementById('continentFilters').addEventListener('click', e => {
+  const chip = e.target.closest('.f-chip');
+  if (!chip) return;
+  AudioEngine.click();
+  vaultContinent = chip.dataset.cont;
+  document.querySelectorAll('.f-chip').forEach(c => c.classList.toggle('active', c === chip));
+  renderVault();
+});
+document.getElementById('vaultGrid').addEventListener('click', e => {
+  const card = e.target.closest('.v-card[data-ioc]');
+  if (card) openInspector(card.dataset.ioc);
+});
+document.getElementById('closeInspectBtn').addEventListener('click', () => {
+  AudioEngine.click();
+  document.getElementById('inspectModal').classList.remove('open');
+});
+
+// Settings Modal
+let resetArmed = false;
+function openSettings() {
+  AudioEngine.click();
+  resetArmed = false;
+  const rb = document.getElementById('resetProgressBtn');
+  rb.textContent = 'Reset All Progress';
+  document.getElementById('toggleSound').classList.toggle('on', state.sound);
+  document.getElementById('toggleHaptics').classList.toggle('on', state.haptics);
+  document.getElementById('settingsModal').classList.add('open');
+}
+['openSettingsBtn', 'openSettingsBtn2', 'openSettingsBtn3'].forEach(id => {
+  document.getElementById(id).addEventListener('click', openSettings);
+});
+document.getElementById('closeSettingsBtn').addEventListener('click', () => {
+  AudioEngine.click();
+  document.getElementById('settingsModal').classList.remove('open');
+});
+document.getElementById('toggleSound').addEventListener('click', e => {
+  state.sound = !state.sound;
+  e.currentTarget.classList.toggle('on', state.sound);
+  saveState();
+  if (state.sound) AudioEngine.click();
+});
+document.getElementById('toggleHaptics').addEventListener('click', e => {
+  state.haptics = !state.haptics;
+  e.currentTarget.classList.toggle('on', state.haptics);
+  saveState();
+  AudioEngine.click();
+  if (state.haptics) vibrate(25);
+});
+document.getElementById('resetProgressBtn').addEventListener('click', e => {
+  if (!resetArmed) {
+    resetArmed = true;
+    e.currentTarget.textContent = 'Tap Again to Confirm Reset';
+    AudioEngine.loss();
+    return;
+  }
+  state = {
+    coins: 500, totalCoinsEarned: 500, wins: 0, losses: 0, draws: 0,
+    matchesPlayed: 0, bestStreak: 0, currentStreak: 0, bossCleared: 0,
+    unlocked: [...STARTER_IOCS], sound: state.sound, haptics: state.haptics
+  };
+  saveState();
+  document.getElementById('settingsModal').classList.remove('open');
+  refreshMetaUI();
+  if (activeTab === 'Vault') renderVault();
+  if (activeTab === 'Ranks') renderRanks();
+  showToast('Progress reset to fresh profile');
+});
+
+// Close modals on backdrop tap (except privacy/result)
+['settingsModal', 'inspectModal'].forEach(id => {
+  document.getElementById(id).addEventListener('click', e => {
+    if (e.target.id === id) {
+      e.target.classList.remove('open');
+    }
+  });
+});
+
+// Init
+refreshMetaUI();
+</script>
+</body>
+</html>
